@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dropyard</title>
+<meta name="description" content="Check in your wood load, add photos, and pay or get billed.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dropyard">
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110D" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #F4F1EA; --card: #FFFEFB; --sunk: #EAE5DA;
+  --ink: #1D1A15; --ink-2: #5C554A; --muted: #8B8375;
+  --line: rgba(29,26,21,.12); --line-2: rgba(29,26,21,.22);
+  --pine: #1F5A3F; --pine-ink: #17452F; --pine-soft: #DDEBE2; --on-pine: #F6FBF7;
+  --amber: #A9620B; --amber-soft: #F6E7CC;
+  --red: #B3301F; --red-soft: #F7DDD8;
+  --shadow: 0 1px 2px rgba(40,30,15,.06), 0 6px 18px rgba(40,30,15,.07);
+  --r: 16px;
+  font-size: 17px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14110D; --card: #1E1A15; --sunk: #28231C;
+    --ink: #F1ECE2; --ink-2: #BFB6A6; --muted: #8E8676;
+    --line: rgba(241,236,226,.12); --line-2: rgba(241,236,226,.24);
+    --pine: #4FA87C; --pine-ink: #6DBF95; --pine-soft: #1D3328; --on-pine: #0C1A12;
+    --amber: #E0A34A; --amber-soft: #3A2C14;
+    --red: #EC7C6B; --red-soft: #3D1D18;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.35);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.4; -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.65rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+h2 { font-size: 1.12rem; font-weight: 750; letter-spacing: -.01em; }
+h3 { font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+a { color: var(--pine-ink); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+img { max-width: 100%; display: block; }
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 18px 16px 120px; }
+.wrap.wide { max-width: 1020px; }
+.stack > * + * { margin-top: 14px; }
+.stack-lg > * + * { margin-top: 24px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.between { justify-content: space-between; }
+.row.wrapx { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--ink-2); }
+.small { font-size: .86rem; }
+.tiny { font-size: .78rem; }
+.center { text-align: center; }
+.hide { display: none !important; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.01em; min-width: 0; }
+.brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand svg { flex: none; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); }
+.card.flat { box-shadow: none; }
+.card.tight { padding: 12px 14px; }
+.hero { background: var(--pine); color: var(--on-pine); border: 0; padding: 22px 18px; }
+.hero .muted { color: inherit; opacity: .82; }
+.hero .btn { background: var(--on-pine); color: var(--pine); }
+.hero .btn.ghost { background: transparent; color: var(--on-pine); border-color: color-mix(in srgb, var(--on-pine) 45%, transparent); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; background: var(--sunk); color: var(--ink-2); }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.plain::before { display: none; }
+.pill.open, .pill.paid { background: var(--pine-soft); color: var(--pine-ink); }
+.pill.owed { background: var(--amber-soft); color: var(--amber); }
+.pill.shut, .pill.bad { background: var(--red-soft); color: var(--red); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1.5px solid transparent; background: var(--pine); color: var(--on-pine); font-weight: 750; font-size: 1.02rem; text-decoration: none; width: 100%; }
+.btn:active { transform: scale(.985); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.sm { min-height: 40px; padding: 0 14px; font-size: .9rem; border-radius: 11px; width: auto; }
+.btn.inline { width: auto; }
+.link { background: none; border: 0; padding: 0; color: var(--pine-ink); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+label.f { display: block; }
+label.f > span { display: block; font-size: .86rem; font-weight: 650; margin-bottom: 6px; }
+label.f > small { display: block; color: var(--ink-2); font-size: .8rem; margin-top: 5px; }
+input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], input[type=time], input[type=search], input[type=url], select, textarea {
+  width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--card); font-size: 1rem;
+}
+textarea { min-height: 96px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--pine) 55%, transparent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line-2); border-radius: 14px; background: var(--card); cursor: pointer; }
+.check input { width: 24px; height: 24px; flex: none; margin: 1px 0 0; accent-color: var(--pine); }
+.err { background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 12px; font-weight: 600; font-size: .92rem; }
+.note { background: var(--amber-soft); color: var(--ink); padding: 12px 14px; border-radius: 12px; font-size: .92rem; }
+
+.choices { display: grid; gap: 10px; }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; width: 100%; min-height: 68px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--line-2); background: var(--card); }
+.choice b { font-size: 1.08rem; }
+.choice[aria-pressed=true] { border-color: var(--pine); background: var(--pine-soft); box-shadow: inset 0 0 0 1px var(--pine); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--card); font-weight: 650; }
+.chip[aria-pressed=true] { border-color: var(--pine); background: var(--pine); color: var(--on-pine); }
+.chip.sm { min-height: 36px; padding: 0 12px; font-size: .86rem; }
+
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shot { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--sunk); }
+.shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot button { position: absolute; top: 5px; right: 5px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; line-height: 1; }
+.thumbs { display: flex; gap: 6px; overflow-x: auto; }
+.thumbs button { flex: none; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--sunk); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: 12px 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; padding-top: 0; }
+.list li:last-child { padding-bottom: 0; }
+.yes li::before, .no li::before { display: inline-block; width: 1.4em; font-weight: 800; }
+.yes li::before { content: "✓"; color: var(--pine); }
+.no li::before { content: "✕"; color: var(--red); }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+ul.plain li { padding: 4px 0; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.kv + .kv { border-top: 1px solid var(--line); }
+.big { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 4px; }
+.tabbar a { flex: 1; max-width: 180px; text-align: center; padding: 9px 4px; border-radius: 12px; text-decoration: none; color: var(--ink-2); font-weight: 650; font-size: .82rem; }
+.tabbar a[aria-current=page] { background: var(--pine-soft); color: var(--pine-ink); }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 18px; padding: 0 16px 2px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { flex: none; padding: 9px 14px; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-weight: 650; font-size: .9rem; border: 1.5px solid var(--line); background: var(--card); }
+.tabs a[aria-current=page] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, 1fr); } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .cols > * { margin-top: 0 !important; } }
+.tile b { display: block; font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 96px; }
+.bars div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; }
+.bars i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--pine); min-height: 2px; }
+.bars i.zero { background: var(--line-2); }
+.bars span { font-size: .62rem; color: var(--muted); }
+
+.drop { padding: 14px; }
+.drop + .drop { margin-top: 10px; }
+.drop.new { border-color: var(--pine); }
+.drop.flag { border-color: var(--red); }
+.drop.void { opacity: .55; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+table.t { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.t th { text-align: left; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 8px 8px; }
+table.t td { padding: 11px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+table.t tr[data-act] { cursor: pointer; }
+table.t .r { text-align: right; }
+.scrollx { overflow-x: auto; }
+
+#sheet { position: fixed; inset: 0; z-index: 20; background: rgba(15,12,8,.55); display: none; align-items: flex-end; justify-content: center; }
+#sheet.on { display: flex; }
+#sheet form { background: var(--card); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
+@media (min-width: 620px) { #sheet { align-items: center; } #sheet form { border-radius: 22px; } }
+#shade { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; }
+#shade.on { display: flex; }
+#shade img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+#shade button { position: absolute; top: calc(12px + env(safe-area-inset-top)); width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 22px; }
+#shade .x { right: 12px; } #shade .p { left: 12px; top: 50%; } #shade .n { right: 12px; top: 50%; }
+#toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); z-index: 40; background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 999px; font-weight: 650; font-size: .92rem; opacity: 0; pointer-events: none; transition: .2s; max-width: 92vw; text-align: center; }
+#toast.on { opacity: 1; transform: translateX(-50%); }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--pine); animation: sp .8s linear infinite; margin: 70px auto; }
+@keyframes sp { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } .btn:active { transform: none; } }
+
+.poster { background: #fff; color: #111; border-radius: var(--r); padding: 34px 28px; text-align: center; border: 1px solid var(--line); }
+.poster h1 { font-size: 2.3rem; }
+.poster .qr { width: 280px; height: 280px; margin: 22px auto; }
+.poster .qr svg, .poster .qr img { width: 100%; height: 100%; }
+.poster ol { text-align: left; display: inline-block; margin: 14px auto 0; padding-left: 1.3em; font-size: 1.1rem; line-height: 1.7; }
+#print { display: none; }
+@media print {
+  body { background: #fff; color: #000; padding: 0; }
+  body.printing #app, body.printing #toast, body.printing #sheet { display: none !important; }
+  body.printing #print { display: block; padding: 24px; font-size: 12pt; }
+  .noprint { display: none !important; }
+  .poster { border: 0; }
+  #print table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  #print th, #print td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #bbb; }
+  #print .r { text-align: right; }
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin" role="status" aria-label="Loading"></div></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="shade" role="dialog" aria-modal="true" aria-label="Photo"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print"></div>
+
+<script>
+"use strict";
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = LOCAL ? "http://localhost:8787/dropyard/api/" : "https://mfxaogzzegwkscamarre.supabase.co/functions/v1/dropyard/api/";
+const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
+const PAY_WAYS = ["cash", "card", "check", "online", "other"];
+
+const $ = (s, el = document) => el.querySelector(s);
+const app = $("#app");
+const store = {
+  get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} },
+};
+const newDraft = () => ({ loadType: "", materials: [], photos: [], plate: "", note: "", clean: false, payMethod: "" });
+const S = {
+  config: null, ownerSet: true, me: null, balance: 0, drops: [], draft: newDraft(), lastTicket: null,
+  busy: false, error: "", formError: "",
+  a: { overview: null, drops: null, customers: null, customer: null, settings: null, filter: { days: 7, status: "", flagged: false, q: "" }, cq: "" },
+};
+
+// ---------- helpers ----------
+const e = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (c) => { const n = (c || 0) / 100; return "$" + (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })); };
+const tz = () => S.config?.timezone || "America/Chicago";
+const when = (iso, opts) => { try { return new Date(iso).toLocaleString("en-US", { timeZone: tz(), ...(opts || { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) }); } catch { return ""; } };
+const dayOnly = (iso) => when(iso, { month: "short", day: "numeric", year: "numeric" });
+const phoneFmt = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p || ""; };
+const hm = (t) => { const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`; };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const LOGO = `<svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1F5A3F"/><circle cx="32" cy="32" r="19" fill="#E9C48E"/><circle cx="32" cy="32" r="13.5" fill="none" stroke="#A9620B" stroke-width="2.2"/><circle cx="32" cy="32" r="8" fill="none" stroke="#A9620B" stroke-width="2.2"/><circle cx="32" cy="32" r="2.6" fill="#A9620B"/></svg>`;
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2800);
+}
+
+async function api(action, body, asAdmin) {
+  const isAdmin = asAdmin ?? action.startsWith("admin/");
+  let r;
+  try {
+    r = await fetch(API + action, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-dy-token": store.get(isAdmin ? "dy_admin" : "dy_token") },
+      body: JSON.stringify(body || {}),
+    });
+  } catch {
+    throw new Error("No connection. Check your signal and try again.");
+  }
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (!r.ok) {
+    if (r.status === 401 && data.code === "signin") {
+      store.set(isAdmin ? "dy_admin" : "dy_token", "");
+      if (!isAdmin) S.me = null;
+      location.hash = isAdmin ? "#/admin" : "#/login";
+    }
+    const err = new Error(data.error || "Something went wrong. Try again.");
+    err.code = data.code; throw err;
+  }
+  return data;
+}
+
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That photo could not be read. Try another.")); };
+    img.src = url;
+  });
+}
+
+// A small form in a sheet. Resolves with the values, or null when cancelled.
+function ask({ title, body = "", fields = [], ok = "Save", danger = false }) {
+  return new Promise((resolve) => {
+    const sheet = $("#sheet");
+    sheet.innerHTML = `<form class="stack">
+      <h2>${e(title)}</h2>${body ? `<p class="muted">${e(body)}</p>` : ""}
+      ${fields.map((f) => `<label class="f"><span>${e(f.label)}</span>${
+        f.type === "select" ? `<select name="${f.name}">${f.options.map((o) => `<option value="${e(o)}" ${o === f.value ? "selected" : ""}>${e(o[0].toUpperCase() + o.slice(1))}</option>`).join("")}</select>`
+        : f.type === "textarea" ? `<textarea name="${f.name}" ${f.required ? "required" : ""}>${e(f.value || "")}</textarea>`
+        : `<input type="${f.type || "text"}" name="${f.name}" value="${e(f.value || "")}" ${f.required ? "required" : ""} ${f.attrs || ""}>`
+      }${f.hint ? `<small>${e(f.hint)}</small>` : ""}</label>`).join("")}
+      <div class="row"><button type="button" class="btn ghost" data-x>Cancel</button><button class="btn ${danger ? "danger" : ""}">${e(ok)}</button></div>
+    </form>`;
+    sheet.classList.add("on");
+    const done = (v) => { sheet.classList.remove("on"); sheet.innerHTML = ""; resolve(v); };
+    const form = $("form", sheet);
+    form.onsubmit = (ev) => { ev.preventDefault(); done(Object.fromEntries(new FormData(form))); };
+    $("[data-x]", sheet).onclick = () => done(null);
+    sheet.onclick = (ev) => { if (ev.target === sheet) done(null); };
+    (form.querySelector("input,textarea,select") || form.querySelector("button.btn:not(.ghost)")).focus();
+  });
+}
+
+let shadeSet = [], shadeAt = 0;
+function showPhoto(urls, i) {
+  shadeSet = urls; shadeAt = i;
+  const sh = $("#shade");
+  const draw = () => {
+    sh.innerHTML = `<img src="${e(shadeSet[shadeAt])}" alt="Load photo ${shadeAt + 1} of ${shadeSet.length}">
+      <button class="x" aria-label="Close">✕</button>
+      ${shadeSet.length > 1 ? `<button class="p" aria-label="Previous photo">‹</button><button class="n" aria-label="Next photo">›</button>` : ""}`;
+    $(".x", sh).onclick = () => sh.classList.remove("on");
+    if (shadeSet.length > 1) {
+      $(".p", sh).onclick = () => { shadeAt = (shadeAt - 1 + shadeSet.length) % shadeSet.length; draw(); };
+      $(".n", sh).onclick = () => { shadeAt = (shadeAt + 1) % shadeSet.length; draw(); };
+    }
+  };
+  draw(); sh.classList.add("on");
+  sh.onclick = (ev) => { if (ev.target === sh) sh.classList.remove("on"); };
+}
+
+function printHtml(html) {
+  $("#print").innerHTML = html;
+  document.body.classList.add("printing");
+  const off = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", off); };
+  window.addEventListener("afterprint", off);
+  setTimeout(() => window.print(), 60);
+}
+
+// ---------- shared pieces ----------
+function statusPill(cfg) {
+  const st = cfg.status;
+  if (st.closed) return `<span class="pill shut">Closed</span>`;
+  if (st.open) return `<span class="pill open">Open until ${hm(st.today[1])}</span>`;
+  return `<span class="pill shut">Closed now</span>`;
+}
+function payPill(d) {
+  if (d.status === "void") return `<span class="pill plain">Void</span>`;
+  if (d.status === "paid") return `<span class="pill paid">Paid</span>`;
+  return d.payMethod === "account" ? `<span class="pill owed">On account</span>` : `<span class="pill owed">Unpaid</span>`;
+}
+function thumbs(d) {
+  if (!d.photos.length) return `<p class="tiny muted">No photos</p>`;
+  return `<div class="thumbs">${d.photos.map((u, i) => `<button data-act="photo" data-drop="${d.id}" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${e(u)}" alt="" loading="lazy"></button>`).join("")}</div>`;
+}
+function header(right = "") {
+  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none;color:inherit">${LOGO}<span>${e(S.config?.yardName || "Dropyard")}</span></a>${right}</div>`;
+}
+function tabbar(at) {
+  const tab = (href, label, key) => `<a href="${href}" ${at === key ? 'aria-current="page"' : ""}>${label}</a>`;
+  return `<nav class="tabbar" aria-label="Main">${tab("#/", "Home", "home")}${tab("#/drop", "Check in", "drop")}${tab("#/account", "My account", "account")}</nav>`;
+}
+function hoursCard(cfg) {
+  const today = cfg.status.day;
+  return `<div class="card stack"><h3>Yard hours</h3><div>${DAYS.map(([k, name]) => {
+    const h = cfg.hours[k];
+    return `<div class="kv" ${k === today ? 'style="font-weight:700"' : ""}><span>${name}${k === today ? " (today)" : ""}</span><span class="num">${h ? `${hm(h[0])} to ${hm(h[1])}` : "Closed"}</span></div>`;
+  }).join("")}</div>${cfg.status.closed && cfg.status.closedNote ? `<p class="note">${e(cfg.status.closedNote)}</p>` : ""}</div>`;
+}
+function infoCards(cfg) {
+  return `
+    <div class="card stack"><h3>Price per load</h3><div>${cfg.loadTypes.map((l) => `<div class="kv"><span>${e(l.name)}</span><b class="num">${money(l.priceCents)}</b></div>`).join("")}</div>
+      <p class="small muted">Pay at the office, or ask for an account and get billed.</p></div>
+    <div class="card stack"><h3>We take</h3><ul class="plain yes">${cfg.materials.map((m) => `<li>${e(m)}</li>`).join("")}</ul></div>
+    <div class="card stack"><h3>We do not take</h3><ul class="plain no">${cfg.refused.map((m) => `<li>${e(m)}</li>`).join("")}</ul>
+      ${cfg.rules ? `<p class="small muted">${e(cfg.rules)}</p>` : ""}</div>
+    ${hoursCard(cfg)}
+    ${cfg.address ? `<div class="card stack"><h3>Where</h3><p>${e(cfg.address)}</p>
+      <a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(cfg.address)}" target="_blank" rel="noopener">Open in Maps</a>
+      ${cfg.phone ? `<a class="btn ghost" href="tel:${e(cfg.phone.replace(/[^\d+]/g, ""))}">Call the office: ${e(cfg.phone)}</a>` : ""}</div>` : ""}`;
+}
+function canDrop() {
+  const cfg = S.config;
+  if (S.me?.status === "banned") return "This account is not allowed to drop at this yard. Call the office.";
+  if (cfg.status.closed) return cfg.status.closedNote || "The yard is closed right now.";
+  if (cfg.enforceHours && !cfg.status.open) return "The yard is closed right now. Check-in opens during yard hours.";
+  return "";
+}
+
+// ---------- customer screens ----------
+function vHome() {
+  const cfg = S.config;
+  if (!S.me) {
+    return `<div class="wrap stack">${header(statusPill(cfg))}
+      <div class="card hero stack"><h1>Dropping a load?</h1>
+        <p class="muted">Check in here, snap a photo of the load, and you are done. First time takes a minute.</p>
+        <a class="btn" href="#/join">I am new here: register</a>
+        <a class="btn ghost" href="#/login">I have a PIN: sign in</a></div>
+      ${infoCards(cfg)}
+      <p class="center small"><a href="#/admin">Yard owner sign-in</a></p></div>`;
+  }
+  const block = canDrop();
+  const recent = S.drops.slice(0, 3);
+  return `<div class="wrap stack">${header(statusPill(cfg))}
+    <div class="card hero stack"><p class="muted small">Signed in as ${e(S.me.name)}${S.me.company ? ", " + e(S.me.company) : ""}</p>
+      <h1>${block ? "Check-in is closed" : "Ready to drop?"}</h1>
+      ${block ? `<p class="muted">${e(block)}</p>` : `<a class="btn" href="#/drop">Check in a load</a>`}</div>
+    ${S.balance > 0 ? `<div class="card row between"><div><h3>You owe</h3><div class="big num">${money(S.balance)}</div>
+      <p class="small muted">${S.me.billing === "account" ? "Billed to your account." : "Pay at the office."}</p></div>
+      ${cfg.paymentLink ? `<a class="btn sm" href="${e(cfg.paymentLink)}" target="_blank" rel="noopener">Pay online</a>` : ""}</div>` : ""}
+    ${recent.length ? `<div class="card stack"><div class="row between"><h3>Your last loads</h3><a class="small" href="#/account">See all</a></div>
+      <ul class="list">${recent.map(dropLine).join("")}</ul></div>` : ""}
+    ${infoCards(cfg)}</div>${tabbar("home")}`;
+}
+function dropLine(d) {
+  return `<li><a href="#/ticket/${d.id}" class="row between" style="text-decoration:none;color:inherit">
+    <span><b>#${d.ticket} ${e(d.loadName)}</b><br><span class="small muted">${when(d.createdAt)}</span></span>
+    <span class="row"><b class="num">${money(d.priceCents)}</b>${payPill(d)}</span></a></li>`;
+}
+
+function vJoin() {
+  const cfg = S.config;
+  return `<div class="wrap stack">${header(`<a class="small" href="#/login">Sign in</a>`)}
+    <h1>Register to drop</h1><p class="muted">One time only. After this you just sign in with your phone number and PIN.</p>
+    <form class="stack" data-form="register" novalidate>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      <label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label>
+      <label class="f"><span>Company (if you have one)</span><input type="text" name="company" autocomplete="organization"></label>
+      <label class="f"><span>Cell phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required><small>This is how you sign in.</small></label>
+      <label class="f"><span>Pick a PIN</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" minlength="4" maxlength="8" required><small>4 to 8 numbers. You will need it next time.</small></label>
+      <div class="two"><label class="f"><span>Truck plate</span><input type="text" name="plate" autocapitalize="characters" autocomplete="off"></label>
+      <label class="f"><span>Email (optional)</span><input type="email" name="email" autocomplete="email"></label></div>
+      <label class="check"><input type="checkbox" name="wantsAccount"><span><b>I want an account to be billed</b><br><span class="small muted">The office approves accounts. Until then you pay per load at the office.</span></span></label>
+      <div class="card flat stack"><h3>Yard rules</h3><ul class="plain no">${cfg.refused.map((m) => `<li>${e(m)}</li>`).join("")}</ul><p class="small muted">${e(cfg.rules)}</p></div>
+      <label class="check"><input type="checkbox" name="agree" required><span><b>I agree to the yard rules</b><br><span class="small muted">I will only drop what the yard accepts, and I will photograph every load.</span></span></label>
+      <button class="btn" ${S.busy ? "disabled" : ""}>${S.busy ? "Registering…" : "Register"}</button>
+    </form></div>`;
+}
+function vLogin() {
+  return `<div class="wrap stack">${header(`<a class="small" href="#/join">Register</a>`)}
+    <h1>Sign in</h1>
+    <form class="stack" data-form="login" novalidate>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      <label class="f"><span>Cell phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required></label>
+      <label class="f"><span>PIN</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" required></label>
+      <button class="btn" ${S.busy ? "disabled" : ""}>${S.busy ? "Signing in…" : "Sign in"}</button>
+      <p class="small muted center">Forgot your PIN? Ask the office to reset it.</p>
+    </form></div>`;
+}
+
+function vDrop() {
+  const cfg = S.config, d = S.draft, block = canDrop();
+  if (block) return `<div class="wrap stack">${header(statusPill(cfg))}<h1>Check-in is closed</h1><p class="note">${e(block)}</p>${hoursCard(cfg)}</div>${tabbar("drop")}`;
+  if (!d.plate && S.me.plate) d.plate = S.me.plate;
+  const ways = [];
+  if (S.me.billing === "account") ways.push(["account", "Bill my account", "Goes on your statement"]);
+  ways.push(["office", "Pay at the office", "Cash, card or check"]);
+  if (cfg.paymentLink) ways.push(["online", "Pay online", "Opens the yard's payment page"]);
+  if (!ways.some((w) => w[0] === d.payMethod)) d.payMethod = ways[0][0];
+  const load = cfg.loadTypes.find((l) => l.id === d.loadType);
+  const full = d.photos.length >= cfg.maxPhotos;
+  return `<div class="wrap stack-lg">${header(statusPill(cfg))}
+    <h1>Check in a load</h1>
+    ${S.formError ? `<p class="err" role="alert" id="droperr">${e(S.formError)}</p>` : ""}
+    <section class="stack"><h2>1. How big is the load?</h2><div class="choices">${cfg.loadTypes.map((l) =>
+      `<button type="button" class="choice" aria-pressed="${d.loadType === l.id}" data-act="load" data-id="${e(l.id)}"><b>${e(l.name)}</b><b class="num">${money(l.priceCents)}</b></button>`).join("")}</div></section>
+    <section class="stack"><h2>2. What is in it?</h2><div class="chips">${cfg.materials.map((m) =>
+      `<button type="button" class="chip" aria-pressed="${d.materials.includes(m)}" data-act="mat" data-id="${e(m)}">${e(m)}</button>`).join("")}</div></section>
+    <section class="stack"><h2>3. Photos of the load</h2>
+      <p class="muted small">Show the whole load before you dump. ${cfg.minPhotos > 1 ? `At least ${cfg.minPhotos} photos.` : "At least one photo."} The yard is on camera too.</p>
+      ${d.photos.length ? `<div class="shots">${d.photos.map((p, i) => `<div class="shot"><img src="${p}" alt="Load photo ${i + 1}"><button type="button" data-act="unshot" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`).join("")}</div>` : ""}
+      ${full ? `<p class="small muted">That is the most photos one load can have.</p>` : `<div class="row">
+        <label class="btn" style="cursor:pointer">Take a photo<input type="file" accept="image/*" capture="environment" class="hide" data-file></label>
+        <label class="btn ghost" style="cursor:pointer">Pick from phone<input type="file" accept="image/*" multiple class="hide" data-file></label></div>`}
+    </section>
+    <section class="stack"><h2>4. Truck and notes</h2>
+      <label class="f"><span>Truck or trailer plate</span><input type="text" data-bind="plate" value="${e(d.plate)}" autocapitalize="characters" autocomplete="off"></label>
+      <label class="f"><span>Anything the yard should know? (optional)</span><textarea data-bind="note">${e(d.note)}</textarea></label></section>
+    <section class="stack"><h2>5. Clean load</h2>
+      <label class="check"><input type="checkbox" data-bind="clean" ${d.clean ? "checked" : ""}><span><b>This load is straight wood only</b><br>
+      <span class="small muted">None of these: ${cfg.refused.map(e).join(", ").toLowerCase()}. Dumping any of it gets you banned.</span></span></label></section>
+    <section class="stack"><h2>6. How are you paying?</h2><div class="choices">${ways.map(([id, name, sub]) =>
+      `<button type="button" class="choice" aria-pressed="${d.payMethod === id}" data-act="pay" data-id="${id}"><span><b>${name}</b><br><span class="small muted">${sub}</span></span></button>`).join("")}</div></section>
+    <div class="card row between"><div><h3>This load</h3><div class="big num">${load ? money(load.priceCents) : "$0"}</div></div>
+      <span class="small muted">${load ? e(load.name) : "Pick a load size"}</span></div>
+    <button class="btn" data-act="submitDrop" ${S.busy ? "disabled" : ""}>${S.busy ? "Sending your check-in…" : "Submit check-in"}</button>
+  </div>${tabbar("drop")}`;
+}
+
+function vTicket(id) {
+  const d = S.drops.find((x) => x.id === id) || (S.lastTicket?.id === id ? S.lastTicket : null);
+  if (!d) return `<div class="wrap stack">${header()}<p class="note">That check-in was not found.</p><a class="btn" href="#/">Back home</a></div>${tabbar("")}`;
+  const cfg = S.config;
+  const fresh = S.lastTicket?.id === id;
+  const how = d.status === "paid" ? `Paid${d.paidVia ? " by " + e(d.paidVia) : ""}.`
+    : d.payMethod === "account" ? "This goes on your account. The office will bill you."
+    : d.payMethod === "online" ? "Pay online with the button below. The office marks it paid once the payment shows up."
+    : "Stop at the office to pay for this load.";
+  return `<div class="wrap stack">${header()}
+    <div class="card stack center" style="border-color:var(--pine)">
+      ${fresh ? `<div style="font-size:2.6rem;line-height:1;color:var(--pine)" aria-hidden="true">✓</div><h1>You are checked in</h1><p class="muted">Go ahead and drop at the drop area.</p>` : `<h1>Check-in #${d.ticket}</h1>`}
+      <div class="big num">#${d.ticket}</div><p class="muted">${when(d.createdAt, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p></div>
+    <div class="card"><div class="kv"><span>Load</span><b>${e(d.loadName)}</b></div>
+      <div class="kv"><span>Material</span><b>${e(d.materials.join(", "))}</b></div>
+      ${d.plate ? `<div class="kv"><span>Plate</span><b>${e(d.plate)}</b></div>` : ""}
+      <div class="kv"><span>Price</span><b class="num">${money(d.priceCents)}</b></div>
+      <div class="kv"><span>Payment</span>${payPill(d)}</div></div>
+    <p class="note">${how}</p>
+    ${d.status === "unpaid" && cfg.paymentLink ? `<a class="btn" href="${e(cfg.paymentLink)}" target="_blank" rel="noopener">Pay ${money(d.priceCents)} online</a>` : ""}
+    <div class="card stack"><h3>Your photos</h3>${thumbs(d)}</div>
+    ${d.note ? `<div class="card stack"><h3>Your note</h3><p>${e(d.note)}</p></div>` : ""}
+    <a class="btn ghost" href="#/">Done</a></div>${tabbar("")}`;
+}
+
+function vAccount() {
+  const m = S.me, cfg = S.config;
+  return `<div class="wrap stack">${header(`<button class="link small" data-act="logout">Sign out</button>`)}
+    <h1>My account</h1>
+    ${m.status === "banned" ? `<p class="err">This account is not allowed to drop at this yard.${m.banReason ? " " + e(m.banReason) : ""} Call the office.</p>` : ""}
+    <div class="card row between"><div><h3>${S.balance > 0 ? "You owe" : "Balance"}</h3><div class="big num">${money(S.balance)}</div>
+      <p class="small muted">${m.billing === "account" ? "You have an account. Loads are billed to you." : m.accountRequested ? "Account requested. Waiting on the office." : "You pay per load at the office."}</p></div>
+      ${S.balance > 0 && cfg.paymentLink ? `<a class="btn sm" href="${e(cfg.paymentLink)}" target="_blank" rel="noopener">Pay online</a>` : ""}</div>
+    <div class="card stack"><h3>Your loads</h3>${S.drops.length ? `<ul class="list">${S.drops.map(dropLine).join("")}</ul>` : `<p class="muted">No loads yet.</p>`}</div>
+    <form class="card stack" data-form="profile" novalidate><h3>Your details</h3>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      <label class="f"><span>Name</span><input type="text" name="name" value="${e(m.name)}" required></label>
+      <label class="f"><span>Company</span><input type="text" name="company" value="${e(m.company)}"></label>
+      <div class="two"><label class="f"><span>Truck plate</span><input type="text" name="plate" value="${e(m.plate)}" autocapitalize="characters"></label>
+      <label class="f"><span>Email</span><input type="email" name="email" value="${e(m.email)}"></label></div>
+      <p class="small muted">Phone: ${phoneFmt(m.phone)}. Ask the office to change it.</p>
+      ${m.billing !== "account" ? `<label class="check"><input type="checkbox" name="wantsAccount" ${m.accountRequested ? "checked" : ""}><span><b>I want an account to be billed</b><br><span class="small muted">The office approves accounts.</span></span></label>` : ""}
+      <button class="btn ghost">Save details</button></form>
+    <button class="btn ghost" data-act="changePin">Change my PIN</button>
+  </div>${tabbar("account")}`;
+}
+
+// ---------- owner screens ----------
+function aTabs(at) {
+  const tab = (href, label, key) => `<a href="${href}" ${at === key ? 'aria-current="page"' : ""}>${label}</a>`;
+  return `<nav class="tabs" aria-label="Owner">${tab("#/admin", "Today", "today")}${tab("#/admin/drops", "All loads", "drops")}${tab("#/admin/customers", "Customers", "customers")}${tab("#/admin/settings", "Settings", "settings")}${tab("#/admin/poster", "Gate sign", "poster")}</nav>`;
+}
+function aShell(at, inner) {
+  return `<div class="wrap wide">${header(`<span class="pill plain">Owner</span>`)}${aTabs(at)}<div class="stack">${inner}</div></div>`;
+}
+function vAdminGate() {
+  const claim = !S.ownerSet;
+  return `<div class="wrap stack">${header()}
+    <h1>${claim ? "Set up the owner passcode" : "Owner sign-in"}</h1>
+    <p class="muted">${claim ? "This yard has no owner yet. Whoever sets the passcode runs the yard, so do this now and keep it to yourself." : "For the yard owner. Customers sign in from the home screen."}</p>
+    <form class="stack" data-form="${claim ? "claim" : "adminLogin"}" novalidate>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      <label class="f"><span>${claim ? "New passcode" : "Passcode"}</span><input type="password" name="passcode" autocomplete="${claim ? "new-password" : "current-password"}" minlength="8" required>${claim ? "<small>At least 8 characters.</small>" : ""}</label>
+      ${claim ? `<label class="f"><span>Type it again</span><input type="password" name="again" autocomplete="new-password" required></label>` : ""}
+      <button class="btn" ${S.busy ? "disabled" : ""}>${claim ? "Set passcode" : "Sign in"}</button>
+    </form><p class="center small"><a href="#/">Back to check-in</a></p></div>`;
+}
+
+function aDropCard(d) {
+  const c = d.customer;
+  return `<article class="card drop ${d.flagged ? "flag" : !d.seen ? "new" : ""} ${d.status === "void" ? "void" : ""}">
+    <div class="row between wrapx"><div><b>#${d.ticket} · ${e(d.loadName)}</b> <span class="num">${money(d.priceCents)}</span><br>
+      <span class="small muted">${when(d.createdAt, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></div>
+      <div class="row wrapx">${!d.seen ? `<span class="pill open plain">New</span>` : ""}${d.flagged ? `<span class="pill bad plain">Flagged</span>` : ""}${payPill(d)}</div></div>
+    <p style="margin:10px 0"><a href="#/admin/customer/${c.id}"><b>${e(c.name)}</b></a>${c.company ? " · " + e(c.company) : ""} · <a href="tel:${e(c.phone)}">${phoneFmt(c.phone)}</a>${c.status === "banned" ? ` <span class="pill bad plain">Banned</span>` : ""}<br>
+      <span class="small muted">${e(d.materials.join(", "))}${d.plate ? " · Plate " + e(d.plate) : ""} · ${d.payMethod === "account" ? "Bill account" : d.payMethod === "online" ? "Paying online" : "Paying at office"}${d.status === "paid" ? ` · Paid ${when(d.paidAt)}${d.paidVia ? " by " + e(d.paidVia) : ""}` : ""}</span></p>
+    ${thumbs(d)}
+    ${d.note ? `<p class="small" style="margin-top:10px"><b>Driver:</b> ${e(d.note)}</p>` : ""}
+    ${d.flagReason ? `<p class="small" style="margin-top:6px;color:var(--red)"><b>Flag:</b> ${e(d.flagReason)}</p>` : ""}
+    ${d.adminNote ? `<p class="small" style="margin-top:6px"><b>Your note:</b> ${e(d.adminNote)}</p>` : ""}
+    <div class="acts">
+      ${d.status === "unpaid" ? `<button class="btn sm" data-act="aPaid" data-id="${d.id}">Mark paid</button>` : ""}
+      ${d.status === "paid" ? `<button class="btn sm ghost" data-act="aDo" data-do="unpaid" data-id="${d.id}">Undo paid</button>` : ""}
+      ${d.flagged ? `<button class="btn sm ghost" data-act="aDo" data-do="unflag" data-id="${d.id}">Clear flag</button>` : `<button class="btn sm ghost" data-act="aFlag" data-id="${d.id}">Flag</button>`}
+      <button class="btn sm ghost" data-act="aNote" data-id="${d.id}">Note</button>
+      ${d.status === "void" ? `<button class="btn sm ghost" data-act="aDo" data-do="unpaid" data-id="${d.id}">Restore</button>` : `<button class="btn sm ghost" data-act="aVoid" data-id="${d.id}">Void</button>`}
+      ${!d.seen ? `<button class="btn sm ghost" data-act="aDo" data-do="seen" data-id="${d.id}">Seen</button>` : ""}
+    </div></article>`;
+}
+
+function vAdminToday() {
+  const o = S.a.overview; if (!o) return aShell("today", `<div class="spin"></div>`);
+  const t = o.totals, max = Math.max(1, ...o.series.map((s) => s.n));
+  const tile = (label, big, sub) => `<div class="card tight tile"><h3>${label}</h3><b class="num">${big}</b><span class="small muted">${sub}</span></div>`;
+  return aShell("today", `
+    <div class="row between wrapx"><h1>Today</h1>${statusPill(o.config)}</div>
+    <div class="tiles">
+      ${tile("Today", plural(t.today_n, "load"), money(t.today_cents))}
+      ${tile("Last 7 days", plural(t.week_n, "load"), money(t.week_cents))}
+      ${tile("This month", plural(t.month_n, "load"), money(t.month_cents))}
+      ${tile("Owed to you", money(t.unpaid_cents), plural(t.unpaid_n, "unpaid load"))}
+    </div>
+    <div class="card stack"><h3>Loads per day, last 14 days</h3>
+      <div class="bars" role="img" aria-label="Loads per day for the last 14 days">${o.series.map((s) =>
+        `<div title="${s.day}: ${plural(s.n, "load")}, ${money(s.cents)}"><span class="num">${s.n || ""}</span><i class="${s.n ? "" : "zero"}" style="height:${s.n ? Math.max(6, Math.round((s.n / max) * 70)) : 2}px"></i><span>${Number(s.day.slice(8))}</span></div>`).join("")}</div></div>
+    ${o.requests.length ? `<div class="card stack"><h3>Asking for an account</h3><ul class="list">${o.requests.map((c) =>
+      `<li class="row between wrapx"><span><a href="#/admin/customer/${c.id}"><b>${e(c.name)}</b></a>${c.company ? " · " + e(c.company) : ""}<br><span class="small muted">${phoneFmt(c.phone)}</span></span>
+       <span class="row"><button class="btn sm" data-act="aCust" data-do="billing" data-billing="account" data-id="${c.id}">Approve</button><button class="btn sm ghost" data-act="aCust" data-do="declineAccount" data-id="${c.id}">Not now</button></span></li>`).join("")}</ul></div>` : ""}
+    <div class="row between wrapx"><h2>Today's loads and anything that needs a look</h2>
+      ${t.unseen_n ? `<button class="btn sm ghost" data-act="aSeenAll">Mark all seen</button>` : ""}</div>
+    ${o.drops.length ? o.drops.map(aDropCard).join("") : `<div class="card"><p class="muted">No loads yet today. This list updates on its own.</p></div>`}
+    <p class="small muted">${plural(o.customers, "registered customer")}.</p>`);
+}
+
+function vAdminDrops() {
+  const f = S.a.filter, list = S.a.drops;
+  const range = (d, label) => `<button class="chip sm" aria-pressed="${f.days === d}" data-act="aRange" data-d="${d}">${label}</button>`;
+  const st = (v, label) => `<button class="chip sm" aria-pressed="${f.status === v && !f.flagged}" data-act="aStatus" data-v="${v}">${label}</button>`;
+  const total = (list || []).filter((d) => d.status !== "void").reduce((n, d) => n + d.priceCents, 0);
+  return aShell("drops", `
+    <div class="row between wrapx"><h1>All loads</h1><button class="btn sm ghost" data-act="aCsv" ${list?.length ? "" : "disabled"}>Download spreadsheet</button></div>
+    <div class="stack">
+      <div class="chips">${range(1, "Today")}${range(7, "7 days")}${range(30, "30 days")}${range(0, "All time")}</div>
+      <div class="chips">${st("", "Any status")}${st("unpaid", "Unpaid")}${st("paid", "Paid")}${st("void", "Void")}<button class="chip sm" aria-pressed="${f.flagged}" data-act="aFlagged">Flagged</button></div>
+      <form data-form="aSearch" class="row"><input type="search" name="q" value="${e(f.q)}" placeholder="Name, company, phone, plate or ticket number" aria-label="Search loads"><button class="btn sm">Search</button></form>
+    </div>
+    ${!list ? `<div class="spin"></div>` : `<p class="small muted">${plural(list.length, "load")}, ${money(total)}.${list.length >= 300 ? " Showing the newest 300." : ""}</p>
+      ${list.length ? list.map(aDropCard).join("") : `<div class="card"><p class="muted">Nothing matches.</p></div>`}`}`);
+}
+
+function vAdminCustomers() {
+  const list = S.a.customers; if (!list) return aShell("customers", `<div class="spin"></div>`);
+  const q = S.a.cq.toLowerCase(), qd = q.replace(/\D/g, "");
+  const rows = list.filter((c) => !q || c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q) || (qd && c.phone.includes(qd)));
+  const owed = list.reduce((n, c) => n + c.unpaidCents, 0);
+  return aShell("customers", `
+    <div class="row between wrapx"><h1>Customers</h1><span class="muted small">${plural(list.length, "customer")}, ${money(owed)} owed</span></div>
+    <input type="search" data-bind-a="cq" value="${e(S.a.cq)}" placeholder="Search name, company or phone" aria-label="Search customers">
+    <div class="card scrollx" id="custTable">${custTable(rows)}</div>`);
+}
+function custTable(rows) {
+  if (!rows.length) return `<p class="muted">No customers match.</p>`;
+  return `<table class="t"><thead><tr><th>Customer</th><th>Loads</th><th>Last load</th><th class="r">Owes</th></tr></thead><tbody>${rows.map((c) =>
+    `<tr data-act="aOpenCust" data-id="${c.id}" tabindex="0"><td><b>${e(c.name)}</b>${c.company ? `<br><span class="small muted">${e(c.company)}</span>` : ""}<br><span class="small muted">${phoneFmt(c.phone)}</span>
+      <div class="row wrapx" style="margin-top:4px">${c.status === "banned" ? `<span class="pill bad plain">Banned</span>` : ""}${c.billing === "account" ? `<span class="pill paid plain">Account</span>` : c.accountRequested ? `<span class="pill owed plain">Wants account</span>` : ""}</div></td>
+      <td class="num">${c.dropCount}</td><td class="small">${c.lastDropAt ? dayOnly(c.lastDropAt) : "Never"}</td><td class="r num"><b>${c.unpaidCents ? money(c.unpaidCents) : "—"}</b></td></tr>`).join("")}</tbody></table>`;
+}
+
+function vAdminCustomer() {
+  const d = S.a.customer; if (!d) return aShell("customers", `<div class="spin"></div>`);
+  const c = d.customer, unpaid = d.drops.filter((x) => x.status === "unpaid");
+  return aShell("customers", `
+    <p><a href="#/admin/customers">‹ All customers</a></p>
+    <div class="row between wrapx"><div><h1>${e(c.name)}</h1><p class="muted">${c.company ? e(c.company) + " · " : ""}<a href="tel:${e(c.phone)}">${phoneFmt(c.phone)}</a>${c.email ? ` · <a href="mailto:${e(c.email)}">${e(c.email)}</a>` : ""}${c.plate ? " · Plate " + e(c.plate) : ""}</p>
+      <p class="small muted">Registered ${dayOnly(c.createdAt)}</p></div>
+      <div class="row wrapx">${c.status === "banned" ? `<span class="pill bad">Banned</span>` : ""}<span class="pill plain ${c.billing === "account" ? "paid" : ""}">${c.billing === "account" ? "Billed on account" : "Pays per load"}</span></div></div>
+    ${c.status === "banned" && c.banReason ? `<p class="err">Banned: ${e(c.banReason)}</p>` : ""}
+    <div class="cols stack">
+      <div class="card stack"><h3>Owes</h3><div class="big num">${money(d.balanceCents)}</div><p class="small muted">${plural(unpaid.length, "unpaid load")}</p>
+        ${unpaid.length ? `<button class="btn" data-act="aPayAll" data-id="${c.id}">Record payment for all ${unpaid.length}</button><button class="btn ghost" data-act="aStatement">Print statement</button>` : ""}</div>
+      <div class="card stack"><h3>Manage</h3>
+        ${c.billing === "account" ? `<button class="btn ghost" data-act="aCust" data-do="billing" data-billing="pay_per_load" data-id="${c.id}">Switch to pay per load</button>`
+          : `<button class="btn ghost" data-act="aCust" data-do="billing" data-billing="account" data-id="${c.id}">${c.accountRequested ? "Approve account billing" : "Give them an account"}</button>`}
+        <button class="btn ghost" data-act="aResetPin" data-id="${c.id}">Reset their PIN</button>
+        ${c.status === "banned" ? `<button class="btn ghost" data-act="aCust" data-do="unban" data-id="${c.id}">Lift the ban</button>` : `<button class="btn danger" data-act="aBan" data-id="${c.id}">Ban from the yard</button>`}</div>
+    </div>
+    <form class="card stack" data-form="aNotes"><h3>Your notes on this customer</h3><textarea name="notes" placeholder="Only you see this.">${e(c.notes)}</textarea><button class="btn sm ghost inline">Save notes</button></form>
+    <h2>Loads</h2>${d.drops.length ? d.drops.map(aDropCard).join("") : `<div class="card"><p class="muted">No loads yet.</p></div>`}
+    ${d.payments.length ? `<h2>Payments</h2><div class="card scrollx"><table class="t"><thead><tr><th>Date</th><th>How</th><th>Loads</th><th class="r">Amount</th></tr></thead><tbody>${d.payments.map((p) =>
+      `<tr><td>${when(p.createdAt)}</td><td>${e(p.method)}${p.note ? `<br><span class="small muted">${e(p.note)}</span>` : ""}</td><td class="num">${p.loads}</td><td class="r num"><b>${money(p.amountCents)}</b></td></tr>`).join("")}</tbody></table></div>` : ""}`);
+}
+
+function vAdminSettings() {
+  const s = S.a.settings; if (!s) return aShell("settings", `<div class="spin"></div>`);
+  return aShell("settings", `
+    <h1>Settings</h1>
+    <form class="stack" data-form="aSettings" novalidate>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      <div class="card stack"><h3>The yard</h3>
+        <label class="f"><span>Yard name</span><input type="text" name="yardName" value="${e(s.yardName)}" required></label>
+        <label class="f"><span>Address</span><input type="text" name="address" value="${e(s.address)}"></label>
+        <label class="f"><span>Office phone</span><input type="tel" name="phone" value="${e(s.phone)}"></label></div>
+      <div class="card stack"><h3>Hours</h3>
+        ${DAYS.map(([k, name]) => { const h = s.hours[k]; return `<div class="row wrapx"><label class="row" style="width:130px"><input type="checkbox" name="open_${k}" ${h ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--pine)"> ${name}</label>
+          <input type="time" name="from_${k}" value="${h ? h[0] : "08:00"}" aria-label="${name} opens" style="width:auto;flex:1"><span>to</span><input type="time" name="to_${k}" value="${h ? h[1] : "17:00"}" aria-label="${name} closes" style="width:auto;flex:1"></div>`; }).join("")}
+        <label class="check"><input type="checkbox" name="enforceHours" ${s.enforceHours ? "checked" : ""}><span><b>Only allow check-ins during these hours</b><br><span class="small muted">Turn off to let people check in any time.</span></span></label>
+        <label class="check"><input type="checkbox" name="closed" ${s.closed ? "checked" : ""}><span><b>Yard is closed until I turn this off</b><br><span class="small muted">For holidays, weather, or a full yard. Nobody can check in.</span></span></label>
+        <label class="f"><span>Message to show while closed</span><input type="text" name="closedNote" value="${e(s.closedNote)}" placeholder="Closed for the holiday. Back Monday."></label></div>
+      <div class="card stack"><h3>Price per load</h3><div id="loads" class="stack">${s.loadTypes.map(loadRow).join("")}</div>
+        <button type="button" class="btn sm ghost inline" data-act="aAddLoad">Add a load size</button></div>
+      <div class="card stack"><h3>What you take and refuse</h3>
+        <label class="f"><span>You take (one per line)</span><textarea name="materials">${e(s.materials.join("\n"))}</textarea></label>
+        <label class="f"><span>You refuse (one per line)</span><textarea name="refused" style="min-height:190px">${e(s.refused.join("\n"))}</textarea></label>
+        <label class="f"><span>Rules shown to every customer</span><textarea name="rules">${e(s.rules)}</textarea></label>
+        <label class="f"><span>Photos needed per load</span><select name="minPhotos">${[1, 2, 3, 4].map((n) => `<option ${s.minPhotos === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <div class="card stack"><h3>Online payment</h3>
+        <label class="f"><span>Payment link</span><input type="url" name="paymentLink" value="${e(s.paymentLink)}" placeholder="https://"><small>Paste a payment link from Square, Stripe, PayPal or Venmo. Customers get a Pay online button. You still mark the load paid here when the money shows up.</small></label></div>
+      <button class="btn" ${S.busy ? "disabled" : ""}>${S.busy ? "Saving…" : "Save settings"}</button>
+    </form>
+    <div class="card stack"><h3>Owner access</h3><button class="btn ghost" data-act="aPasscode">Change the owner passcode</button><button class="btn ghost" data-act="aLogout">Sign out</button></div>`);
+}
+function loadRow(l) {
+  return `<div class="row" data-load="${e(l.id || "")}"><input type="text" value="${e(l.name || "")}" placeholder="Load size" aria-label="Load size name" style="flex:2">
+    <input type="number" value="${l.priceCents != null ? l.priceCents / 100 : ""}" min="0" step="0.01" inputmode="decimal" placeholder="$" aria-label="Price in dollars" style="flex:1">
+    <button type="button" class="btn sm ghost" data-act="aDelLoad" aria-label="Remove this load size">✕</button></div>`;
+}
+
+function posterHtml() {
+  const cfg = S.config;
+  return `<div class="poster"><h1>${e(cfg.yardName)}</h1><p style="font-size:1.3rem;margin-top:6px"><b>Dropping a load? Check in first.</b></p>
+    <div class="qr" id="qr"></div>
+    <p style="font-size:1.05rem">Point your phone camera at the square.</p>
+    <ol><li>Register once, or sign in with your PIN</li><li>Pick your load size and take a photo</li><li>Drop at the drop area</li><li>Pay at the office or get billed</li></ol>
+    <p style="margin-top:16px;font-size:1.05rem">${cfg.loadTypes.map((l) => `${e(l.name)} <b>${money(l.priceCents)}</b>`).join(" &nbsp;·&nbsp; ")}</p>
+    <p style="margin-top:10px"><b>No</b> ${cfg.refused.map(e).join(", ").toLowerCase()}.</p>
+    <p style="margin-top:10px;font-size:.85rem;color:#555">${e(siteUrl())}</p></div>`;
+}
+const siteUrl = () => location.origin + location.pathname;
+function vAdminPoster() {
+  return aShell("poster", `<div class="row between wrapx noprint"><div><h1>Gate sign</h1><p class="muted">Print this and post it at the gate and the office. The code opens this app.</p></div>
+    <button class="btn sm" data-act="aPrintPoster">Print the sign</button></div>${posterHtml()}`);
+}
+async function drawQr(root = document) {
+  const box = $("#qr", root); if (!box) return;
+  try {
+    if (!window.qrcode) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    const q = window.qrcode(0, "M"); q.addData(siteUrl()); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  } catch { box.innerHTML = `<p style="padding-top:110px">Go to<br><b>${e(siteUrl())}</b></p>`; }
+}
+
+// ---------- routing ----------
+const route = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+let seq = 0, poll;
+
+async function load(r) {
+  if (!S.config) { const c = await api("config", {}, false); S.config = c.config; S.ownerSet = c.ownerSet; }
+  if (r[0] === "admin") {
+    if (!store.get("dy_admin")) { const c = await api("config", {}, false); S.ownerSet = c.ownerSet; return; }
+    const a = S.a;
+    if (!r[1]) { a.overview = await api("admin/overview"); S.config = a.overview.config; }
+    else if (r[1] === "drops") a.drops = (await api("admin/drops", a.filter)).drops;
+    else if (r[1] === "customers") a.customers = (await api("admin/customers")).customers;
+    else if (r[1] === "customer") a.customer = await api("admin/customer", { id: r[2] });
+    else if (r[1] === "settings") a.settings = (await api("admin/settings")).settings;
+    return;
+  }
+  if (store.get("dy_token")) await refreshMe();
+}
+async function refreshMe() {
+  const m = await api("me", {}, false);
+  S.me = m.customer; S.balance = m.balanceCents; S.drops = m.drops; S.config = m.config;
+}
+
+function draw(r) {
+  if (r[0] === "admin") {
+    if (!store.get("dy_admin")) return vAdminGate();
+    switch (r[1]) {
+      case undefined: return vAdminToday();
+      case "drops": return vAdminDrops();
+      case "customers": return vAdminCustomers();
+      case "customer": return vAdminCustomer();
+      case "settings": return vAdminSettings();
+      case "poster": return vAdminPoster();
+    }
+    return vAdminToday();
+  }
+  const needs = ["drop", "account", "ticket"].includes(r[0]);
+  if (needs && !S.me) { location.replace("#/login"); return vLogin(); }
+  if ((r[0] === "join" || r[0] === "login") && S.me) { location.replace("#/"); return vHome(); }
+  switch (r[0]) {
+    case "join": return vJoin();
+    case "login": return vLogin();
+    case "drop": return vDrop();
+    case "ticket": return vTicket(r[1]);
+    case "account": return vAccount();
+  }
+  return vHome();
+}
+
+function paint() {
+  const r = route();
+  app.innerHTML = draw(r);
+  document.title = (r[0] === "admin" ? "Owner · " : "") + (S.config?.yardName || "Dropyard");
+  if (r[0] === "admin" && r[1] === "poster") drawQr();
+}
+
+async function go(keepScroll) {
+  const mine = ++seq, r = route();
+  clearInterval(poll);
+  if (!keepScroll) { S.formError = ""; S.busy = false; }
+  try { await load(r); }
+  catch (err) {
+    if (mine !== seq) return;
+    if (!S.config) { app.innerHTML = `<div class="wrap stack"><h1>Could not load</h1><p class="err">${e(err.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`; return; }
+    if (err.code !== "signin") toast(err.message);
+  }
+  if (mine !== seq) return;
+  paint();
+  if (!keepScroll) window.scrollTo(0, 0);
+  // The owner's Today screen keeps itself current while it is open.
+  if (r[0] === "admin" && !r[1] && store.get("dy_admin")) {
+    poll = setInterval(async () => {
+      if (document.hidden || $("#sheet").classList.contains("on") || $("#shade").classList.contains("on")) return;
+      try { S.a.overview = await api("admin/overview"); if (route().join("/") === "admin") { const y = window.scrollY; paint(); window.scrollTo(0, y); } } catch {}
+    }, 45000);
+  }
+}
+window.addEventListener("hashchange", () => go());
+
+// ---------- forms ----------
+const forms = {
+  async register(f) {
+    if (f.pin && !/^\d{4,8}$/.test(f.pin)) throw new Error("Pick a PIN of 4 to 8 numbers.");
+    const r = await api("register", { ...f, agree: !!f.agree, wantsAccount: !!f.wantsAccount }, false);
+    store.set("dy_token", r.token); S.me = r.customer; location.hash = "#/drop";
+  },
+  async login(f) {
+    const r = await api("login", f, false);
+    store.set("dy_token", r.token); S.me = r.customer; location.hash = "#/";
+  },
+  async profile(f) {
+    const r = await api("profile", { ...f, wantsAccount: !!f.wantsAccount }, false);
+    S.me = r.customer; toast("Saved");
+  },
+  async claim(f) {
+    if (f.passcode !== f.again) throw new Error("The two passcodes do not match.");
+    const r = await api("admin/claim", { passcode: f.passcode });
+    store.set("dy_admin", r.token); S.ownerSet = true; await go();
+  },
+  async adminLogin(f) {
+    const r = await api("admin/login", f);
+    store.set("dy_admin", r.token); await go();
+  },
+  async aSearch(f) { S.a.filter.q = f.q || ""; S.a.drops = null; paint(); await go(true); },
+  async aNotes(f) { S.a.customer = await api("admin/customer", { id: S.a.customer.customer.id, do: "notes", notes: f.notes }); toast("Notes saved"); },
+  async aSettings(f, form) {
+    const hours = {};
+    for (const [k] of DAYS) hours[k] = f["open_" + k] ? [f["from_" + k], f["to_" + k]] : null;
+    const loadTypes = [...form.querySelectorAll("[data-load]")].map((row) => {
+      const [name, price] = row.querySelectorAll("input");
+      return { id: row.dataset.load, name: name.value.trim(), priceCents: Math.round(parseFloat(price.value || "0") * 100) };
+    });
+    const lines = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const r = await api("admin/settings", { save: {
+      yardName: f.yardName, address: f.address, phone: f.phone, timezone: S.a.settings.timezone, hours,
+      enforceHours: !!f.enforceHours, closed: !!f.closed, closedNote: f.closedNote, loadTypes,
+      materials: lines(f.materials), refused: lines(f.refused), rules: f.rules, paymentLink: f.paymentLink, minPhotos: Number(f.minPhotos),
+    } });
+    S.a.settings = r.settings; S.config = r.config; toast("Settings saved");
+  },
+};
+document.addEventListener("submit", async (ev) => {
+  const form = ev.target.closest("[data-form]"); if (!form) return;
+  ev.preventDefault();
+  if (S.busy) return;
+  const values = Object.fromEntries(new FormData(form));
+  S.busy = true; S.formError = "";
+  const btn = form.querySelector("button:not([type=button])"); if (btn) btn.disabled = true;
+  try { await forms[form.dataset.form](values, form); S.busy = false; if (form.isConnected) paint(); }
+  catch (err) {
+    S.busy = false; S.formError = err.message;
+    // Keep what was typed: show the message in place instead of redrawing the form.
+    if (btn) btn.disabled = false;
+    let box = form.querySelector(".err"); if (!box) { box = document.createElement("p"); box.className = "err"; box.setAttribute("role", "alert"); form.prepend(box); }
+    box.textContent = err.message; box.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+});
+
+// ---------- taps ----------
+async function dropAction(id, body) {
+  const r = await api("admin/drop", { id, ...body });
+  for (const list of [S.a.overview?.drops, S.a.drops, S.a.customer?.drops]) {
+    const i = list ? list.findIndex((d) => d.id === id) : -1;
+    if (i >= 0) list[i] = r.drop;
+  }
+  const where = route();
+  if (where[1] === "customer") S.a.customer = await api("admin/customer", { id: where[2] });
+  else if (!where[1]) S.a.overview = await api("admin/overview");
+  paint();
+}
+const findDrop = (id) => [...(S.drops || []), ...(S.a.overview?.drops || []), ...(S.a.drops || []), ...(S.a.customer?.drops || []), ...(S.lastTicket ? [S.lastTicket] : [])].find((d) => d.id === id);
+
+const acts = {
+  load(el) { S.draft.loadType = el.dataset.id; paint(); },
+  mat(el) { const m = el.dataset.id, a = S.draft.materials; a.includes(m) ? a.splice(a.indexOf(m), 1) : a.push(m); paint(); },
+  pay(el) { S.draft.payMethod = el.dataset.id; paint(); },
+  unshot(el) { S.draft.photos.splice(Number(el.dataset.i), 1); paint(); },
+  photo(el) { const d = findDrop(el.dataset.drop); if (d) showPhoto(d.photos, Number(el.dataset.i)); },
+  async submitDrop() {
+    const d = S.draft, cfg = S.config;
+    const miss = !d.loadType ? "Pick your load size." : !d.materials.length ? "Pick what is in the load."
+      : d.photos.length < cfg.minPhotos ? (cfg.minPhotos === 1 ? "Add a photo of the load." : `Add at least ${cfg.minPhotos} photos of the load.`)
+      : !d.clean ? "Confirm the load is straight wood only." : "";
+    if (miss) { S.formError = miss; paint(); $("#droperr")?.scrollIntoView({ block: "center" }); return; }
+    S.busy = true; S.formError = ""; paint();
+    try {
+      const r = await api("drop", d, false);
+      S.lastTicket = r.drop; S.balance = r.balanceCents; S.drops.unshift(r.drop); S.draft = newDraft(); S.busy = false;
+      location.hash = "#/ticket/" + r.drop.id;
+    } catch (err) {
+      S.busy = false; S.formError = err.message; paint(); $("#droperr")?.scrollIntoView({ block: "center" });
+      if (err.code === "closed" || err.code === "banned") { try { await refreshMe(); paint(); } catch {} }
+    }
+  },
+  async logout() { try { await api("logout", {}, false); } catch {} store.set("dy_token", ""); S.me = null; S.drops = []; S.draft = newDraft(); location.hash = "#/"; go(); },
+  async changePin() {
+    const v = await ask({ title: "Change my PIN", ok: "Change PIN", fields: [
+      { name: "oldPin", label: "Current PIN", type: "password", required: true, attrs: 'inputmode="numeric" autocomplete="current-password"' },
+      { name: "newPin", label: "New PIN", type: "password", required: true, hint: "4 to 8 numbers.", attrs: 'inputmode="numeric" autocomplete="new-password"' }] });
+    if (!v) return;
+    try { await api("changePin", v, false); toast("PIN changed"); } catch (err) { toast(err.message); }
+  },
+
+  // owner
+  async aPaid(el) {
+    const v = await ask({ title: "Mark this load paid", ok: "Mark paid", fields: [
+      { name: "method", label: "How did they pay?", type: "select", options: PAY_WAYS, value: "cash" },
+      { name: "note", label: "Note (optional)", hint: "Check number, receipt, anything you want to remember." }] });
+    if (v) await dropAction(el.dataset.id, { do: "paid", ...v });
+  },
+  async aDo(el) { await dropAction(el.dataset.id, { do: el.dataset.do }); },
+  async aFlag(el) {
+    const v = await ask({ title: "Flag this load", body: "Use this when a load had something it should not. The flag stays on the customer's record.", ok: "Flag it", danger: true,
+      fields: [{ name: "reason", label: "What was wrong?", type: "textarea", required: true }] });
+    if (v) await dropAction(el.dataset.id, { do: "flag", ...v });
+  },
+  async aNote(el) {
+    const d = findDrop(el.dataset.id);
+    const v = await ask({ title: "Note on this load", fields: [{ name: "note", label: "Only you see this", type: "textarea", value: d?.adminNote }] });
+    if (v) await dropAction(el.dataset.id, { do: "note", ...v });
+  },
+  async aVoid(el) {
+    const v = await ask({ title: "Void this load?", body: "A void load is not billed and drops out of your totals. You can restore it later.", ok: "Void it", danger: true });
+    if (v) await dropAction(el.dataset.id, { do: "void" });
+  },
+  async aSeenAll() { await api("admin/seenAll"); await go(true); },
+  async aCust(el) {
+    const r = await api("admin/customer", { id: el.dataset.id, do: el.dataset.do, billing: el.dataset.billing });
+    if (route()[1] === "customer") { S.a.customer = r; paint(); } else await go(true);
+    toast("Done");
+  },
+  async aBan(el) {
+    const v = await ask({ title: "Ban this customer?", body: "They will be signed out and cannot check in again until you lift the ban.", ok: "Ban them", danger: true,
+      fields: [{ name: "reason", label: "Why? They will see this.", type: "textarea", required: true }] });
+    if (!v) return;
+    S.a.customer = await api("admin/customer", { id: el.dataset.id, do: "ban", ...v }); paint();
+  },
+  async aResetPin(el) {
+    const v = await ask({ title: "Reset their PIN", body: "Pick a new PIN and tell the customer. They can change it after they sign in.", ok: "Set PIN",
+      fields: [{ name: "pin", label: "New PIN", required: true, hint: "4 to 8 numbers.", attrs: 'inputmode="numeric" pattern="[0-9]{4,8}"' }] });
+    if (!v) return;
+    try { S.a.customer = await api("admin/customer", { id: el.dataset.id, do: "resetPin", ...v }); toast("PIN reset"); } catch (err) { toast(err.message); }
+  },
+  async aPayAll(el) {
+    const c = S.a.customer;
+    const v = await ask({ title: `Record ${money(c.balanceCents)} from ${c.customer.name}`, body: "Marks every unpaid load for this customer as paid.", ok: "Record payment", fields: [
+      { name: "method", label: "How did they pay?", type: "select", options: PAY_WAYS, value: "check" },
+      { name: "note", label: "Note (optional)", hint: "Check number or invoice." }] });
+    if (!v) return;
+    S.a.customer = await api("admin/customer", { id: el.dataset.id, do: "payAll", ...v }); paint(); toast("Payment recorded");
+  },
+  aStatement() {
+    const d = S.a.customer, c = d.customer, cfg = S.config, unpaid = d.drops.filter((x) => x.status === "unpaid").reverse();
+    printHtml(`<h1>${e(cfg.yardName)}</h1><p>${e(cfg.address)}${cfg.phone ? " · " + e(cfg.phone) : ""}</p>
+      <h2 style="margin-top:22px">Statement</h2><p>${dayOnly(new Date().toISOString())}</p>
+      <p style="margin-top:12px"><b>${e(c.name)}</b>${c.company ? "<br>" + e(c.company) : ""}<br>${phoneFmt(c.phone)}${c.email ? "<br>" + e(c.email) : ""}</p>
+      <table><thead><tr><th>Date</th><th>Ticket</th><th>Load</th><th>Material</th><th>Plate</th><th class="r">Amount</th></tr></thead><tbody>
+      ${unpaid.map((x) => `<tr><td>${when(x.createdAt)}</td><td>#${x.ticket}</td><td>${e(x.loadName)}</td><td>${e(x.materials.join(", "))}</td><td>${e(x.plate)}</td><td class="r">${money(x.priceCents)}</td></tr>`).join("")}
+      <tr><td colspan="5" class="r"><b>Total due</b></td><td class="r"><b>${money(d.balanceCents)}</b></td></tr></tbody></table>`);
+  },
+  aOpenCust(el) { S.a.customer = null; location.hash = "#/admin/customer/" + el.dataset.id; },
+  async aRange(el) { S.a.filter.days = Number(el.dataset.d); S.a.drops = null; paint(); await go(true); },
+  async aStatus(el) { S.a.filter.status = el.dataset.v; S.a.filter.flagged = false; S.a.drops = null; paint(); await go(true); },
+  async aFlagged() { S.a.filter.flagged = !S.a.filter.flagged; S.a.drops = null; paint(); await go(true); },
+  aCsv() {
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [["Ticket", "Date", "Customer", "Company", "Phone", "Load", "Material", "Plate", "Price", "Status", "Pay method", "Paid on", "Paid by", "Flagged", "Flag reason", "Driver note", "Your note"]];
+    for (const d of S.a.drops) rows.push([d.ticket, when(d.createdAt, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }), d.customer.name, d.customer.company, d.customer.phone, d.loadName, d.materials.join("; "), d.plate, (d.priceCents / 100).toFixed(2), d.status, d.payMethod, d.paidAt ? when(d.paidAt, { year: "numeric", month: "2-digit", day: "2-digit" }) : "", d.paidVia, d.flagged ? "yes" : "", d.flagReason, d.note, d.adminNote]);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv" }));
+    a.download = `loads-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  },
+  aAddLoad() { $("#loads").insertAdjacentHTML("beforeend", loadRow({})); $("#loads").lastElementChild.querySelector("input").focus(); },
+  aDelLoad(el) { el.closest("[data-load]").remove(); },
+  async aPasscode() {
+    const v = await ask({ title: "Change the owner passcode", ok: "Change passcode", fields: [
+      { name: "current", label: "Current passcode", type: "password", required: true, attrs: 'autocomplete="current-password"' },
+      { name: "next", label: "New passcode", type: "password", required: true, hint: "At least 8 characters.", attrs: 'autocomplete="new-password" minlength="8"' }] });
+    if (!v) return;
+    try { await api("admin/passcode", v); toast("Passcode changed"); } catch (err) { toast(err.message); }
+  },
+  async aLogout() { try { await api("logout", {}, true); } catch {} store.set("dy_admin", ""); location.hash = "#/admin"; go(); },
+  async aPrintPoster() { printHtml(posterHtml()); await drawQr($("#print")); },
+};
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]"); if (!el || el.disabled) return;
+  if (el.tagName !== "TR") ev.preventDefault();
+  else if (ev.target.closest("a,button")) return;
+  try { await acts[el.dataset.act](el, ev); } catch (err) { if (err.code !== "signin") toast(err.message); }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { $("#shade").classList.remove("on"); $("#sheet [data-x]")?.click(); }
+  if (ev.key === "Enter" && ev.target.matches?.("tr[data-act]")) ev.target.click();
+});
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t.dataset.bind) S.draft[t.dataset.bind] = t.type === "checkbox" ? t.checked : t.value;
+  if (t.dataset.bindA === "cq") {
+    S.a.cq = t.value;
+    const q = t.value.toLowerCase(), qd = q.replace(/\D/g, "");
+    $("#custTable").innerHTML = custTable(S.a.customers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.company.toLowerCase().includes(q) || (qd && c.phone.includes(qd))));
+  }
+});
+document.addEventListener("change", async (ev) => {
+  const t = ev.target;
+  if (!t.matches("[data-file]") || !t.files?.length) return;
+  const room = S.config.maxPhotos - S.draft.photos.length;
+  const files = [...t.files].slice(0, room);
+  toast(files.length > 1 ? "Adding photos…" : "Adding photo…");
+  for (const f of files) {
+    try { S.draft.photos.push(await shrink(f)); } catch (err) { toast(err.message); }
+  }
+  S.formError = ""; paint();
+});
+
+go();
+</script>
+</body>
+</html>

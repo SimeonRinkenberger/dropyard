@@ -1,0 +1,6 @@
+project_id = "dropyard"
+
+[functions.dropyard]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/dropyard/index.ts"
