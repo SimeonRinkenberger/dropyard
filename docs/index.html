@@ -72,11 +72,24 @@ img { max-width: 100%; display: block; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.01em; min-width: 0; }
 .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand svg { flex: none; }
+.brand img { flex: none; height: 36px; width: auto; max-width: 110px; object-fit: contain; background: #fff; border-radius: 9px; padding: 3px; box-shadow: 0 0 0 1px var(--line); }
+.crest { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 8px 0 4px; }
+.crest img { max-height: 128px; max-width: 72%; object-fit: contain; background: #fff; border-radius: 20px; padding: 12px; box-shadow: var(--shadow); }
+.crest h1 { font-size: 1.45rem; }
+.logo-prev { height: 72px; max-width: 160px; object-fit: contain; background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 0 0 1px var(--line); }
+.pages img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.pages img + img { margin-top: 10px; }
+.rise { animation: rise .24s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); }
 .card.flat { box-shadow: none; }
 .card.tight { padding: 12px 14px; }
-.hero { background: var(--pine); color: var(--on-pine); border: 0; padding: 22px 18px; }
+.hero { background: linear-gradient(155deg, var(--pine), color-mix(in srgb, var(--pine) 76%, #000)); color: var(--on-pine); border: 0; padding: 22px 18px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: -70px; top: -70px; width: 190px; height: 190px; border-radius: 50%; pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--on-pine) 16%, transparent);
+  box-shadow: 0 0 0 26px color-mix(in srgb, var(--on-pine) 6%, transparent), 0 0 0 28px color-mix(in srgb, var(--on-pine) 12%, transparent), 0 0 0 58px color-mix(in srgb, var(--on-pine) 4%, transparent), 0 0 0 60px color-mix(in srgb, var(--on-pine) 9%, transparent); }
+.hero > * { position: relative; z-index: 1; }
 .hero .muted { color: inherit; opacity: .82; }
 .hero .btn { background: var(--on-pine); color: var(--pine); }
 .hero .btn.ghost { background: transparent; color: var(--on-pine); border-color: color-mix(in srgb, var(--on-pine) 45%, transparent); }
@@ -89,7 +102,10 @@ img { max-width: 100%; display: block; }
 .pill.shut, .pill.bad { background: var(--red-soft); color: var(--red); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1.5px solid transparent; background: var(--pine); color: var(--on-pine); font-weight: 750; font-size: 1.02rem; text-decoration: none; width: 100%; }
+.btn { transition: transform .08s, filter .15s, background-color .15s; }
 .btn:active { transform: scale(.985); }
+@media (hover: hover) { .btn:not([disabled]):hover { filter: brightness(1.06); } .btn.ghost:not([disabled]):hover { background: var(--sunk); filter: none; } .choice:hover, .chip:hover { border-color: var(--pine); } }
+.choice, .chip { transition: border-color .15s, background-color .15s; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
 .btn.danger { background: var(--red); color: #fff; }
@@ -184,10 +200,11 @@ table.t .r { text-align: right; }
 #toast.on { opacity: 1; transform: translateX(-50%); }
 .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--pine); animation: sp .8s linear infinite; margin: 70px auto; }
 @keyframes sp { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } .btn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } .btn:active { transform: none; } .rise { animation: none; } }
 
 .poster { background: #fff; color: #111; border-radius: var(--r); padding: 34px 28px; text-align: center; border: 1px solid var(--line); }
 .poster h1 { font-size: 2.3rem; }
+.poster .plogo { max-height: 120px; max-width: 60%; margin: 0 auto 14px; object-fit: contain; }
 .poster .qr { width: 280px; height: 280px; margin: 22px auto; }
 .poster .qr svg, .poster .qr img { width: 100%; height: 100%; }
 .poster ol { text-align: left; display: inline-block; margin: 14px auto 0; padding-left: 1.3em; font-size: 1.1rem; line-height: 1.7; }
@@ -226,9 +243,9 @@ const store = {
 };
 const newDraft = () => ({ loadType: "", materials: [], photos: [], plate: "", note: "", clean: false, payMethod: "" });
 const S = {
-  config: null, ownerSet: true, me: null, balance: 0, drops: [], draft: newDraft(), lastTicket: null,
+  config: null, ownerSet: true, me: null, needsTerms: false, balance: 0, drops: [], draft: newDraft(), lastTicket: null,
   busy: false, error: "", formError: "",
-  a: { overview: null, drops: null, customers: null, customer: null, settings: null, filter: { days: 7, status: "", flagged: false, q: "" }, cq: "" },
+  a: { overview: null, drops: null, customers: null, customer: null, settings: null, stats: null, filter: { days: 7, status: "", flagged: false, q: "" }, cq: "" },
 };
 
 // ---------- helpers ----------
@@ -274,21 +291,30 @@ async function api(action, body, asAdmin) {
   return data;
 }
 
-function shrink(file) {
+// Scales a picture down. A logo stays a PNG so a see-through background survives.
+function shrink(file, { max = 1600, png = false, quality = 0.72 } = {}) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
-      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext("2d");
+      const flat = () => { g.globalCompositeOperation = "destination-over"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); };
+      g.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.72));
+      let out = png ? c.toDataURL("image/png") : "";
+      if (!out || out.length > 1_400_000) { flat(); out = c.toDataURL("image/jpeg", quality); }
+      resolve(out);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That photo could not be read. Try another.")); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That picture could not be read. Try another.")); };
     img.src = url;
   });
 }
+
+const readAsDataUrl = (file) => new Promise((resolve, reject) => {
+  const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("That file could not be read.")); r.readAsDataURL(file);
+});
 
 // A small form in a sheet. Resolves with the values, or null when cancelled.
 function ask({ title, body = "", fields = [], ok = "Save", danger = false }) {
@@ -340,11 +366,20 @@ function printHtml(html) {
 }
 
 // ---------- shared pieces ----------
-function statusPill(cfg) {
+// True when it is outside yard hours and this customer's account lets them drop anyway.
+const afterHoursOk = (cfg) => !cfg.status.open && !cfg.status.closed && cfg.enforceHours && cfg.accountAfterHours && S.me?.billing === "account" && S.me?.status !== "banned";
+function statusPill(cfg, mine = true) {
   const st = cfg.status;
   if (st.closed) return `<span class="pill shut">Closed</span>`;
   if (st.open) return `<span class="pill open">Open until ${hm(st.today[1])}</span>`;
+  if (mine && afterHoursOk(cfg)) return `<span class="pill owed">After hours</span>`;
   return `<span class="pill shut">Closed now</span>`;
+}
+function termsButton(cfg, label = "Read the terms") {
+  const t = cfg.terms; if (!t) return "";
+  return t.kind === "pdf"
+    ? `<a class="btn ghost" href="${e(t.urls[0])}" target="_blank" rel="noopener">${label} (PDF)</a>`
+    : `<button type="button" class="btn ghost" data-act="readTerms">${label} (${plural(t.urls.length, "page")})</button>`;
 }
 function payPill(d) {
   if (d.status === "void") return `<span class="pill plain">Void</span>`;
@@ -356,7 +391,7 @@ function thumbs(d) {
   return `<div class="thumbs">${d.photos.map((u, i) => `<button data-act="photo" data-drop="${d.id}" data-i="${i}" aria-label="Open photo ${i + 1}"><img src="${e(u)}" alt="" loading="lazy"></button>`).join("")}</div>`;
 }
 function header(right = "") {
-  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none;color:inherit">${LOGO}<span>${e(S.config?.yardName || "Dropyard")}</span></a>${right}</div>`;
+  return `<div class="top"><a class="brand" href="#/" style="text-decoration:none;color:inherit">${S.config?.logoUrl ? `<img src="${e(S.config.logoUrl)}" alt="">` : LOGO}<span>${e(S.config?.yardName || "Dropyard")}</span></a>${right}</div>`;
 }
 function tabbar(at) {
   const tab = (href, label, key) => `<a href="${href}" ${at === key ? 'aria-current="page"' : ""}>${label}</a>`;
@@ -372,20 +407,25 @@ function hoursCard(cfg) {
 function infoCards(cfg) {
   return `
     <div class="card stack"><h3>Price per load</h3><div>${cfg.loadTypes.map((l) => `<div class="kv"><span>${e(l.name)}</span><b class="num">${money(l.priceCents)}</b></div>`).join("")}</div>
-      <p class="small muted">Pay at the office, or ask for an account and get billed.</p></div>
+      <p class="small muted">Pay at the office, or ask for an account and get billed.${cfg.enforceHours && cfg.accountAfterHours ? " With an account you can also drop after hours." : ""}</p></div>
     <div class="card stack"><h3>We take</h3><ul class="plain yes">${cfg.materials.map((m) => `<li>${e(m)}</li>`).join("")}</ul></div>
     <div class="card stack"><h3>We do not take</h3><ul class="plain no">${cfg.refused.map((m) => `<li>${e(m)}</li>`).join("")}</ul>
       ${cfg.rules ? `<p class="small muted">${e(cfg.rules)}</p>` : ""}</div>
     ${hoursCard(cfg)}
     ${cfg.address ? `<div class="card stack"><h3>Where</h3><p>${e(cfg.address)}</p>
       <a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(cfg.address)}" target="_blank" rel="noopener">Open in Maps</a>
-      ${cfg.phone ? `<a class="btn ghost" href="tel:${e(cfg.phone.replace(/[^\d+]/g, ""))}">Call the office: ${e(cfg.phone)}</a>` : ""}</div>` : ""}`;
+      ${cfg.phone ? `<a class="btn ghost" href="tel:${e(cfg.phone.replace(/[^\d+]/g, ""))}">Call the office: ${e(cfg.phone)}</a>` : ""}</div>` : ""}
+    ${cfg.terms ? `<div class="card stack"><h3>Terms</h3><p class="small muted">Every customer agrees to the yard's terms before dropping.</p>${termsButton(cfg)}</div>` : ""}`;
 }
 function canDrop() {
   const cfg = S.config;
   if (S.me?.status === "banned") return "This account is not allowed to drop at this yard. Call the office.";
   if (cfg.status.closed) return cfg.status.closedNote || "The yard is closed right now.";
-  if (cfg.enforceHours && !cfg.status.open) return "The yard is closed right now. Check-in opens during yard hours.";
+  if (cfg.enforceHours && !cfg.status.open && !afterHoursOk(cfg)) {
+    return cfg.accountAfterHours
+      ? "The yard is closed right now. Check-in opens during yard hours. Customers with an account can drop after hours: ask the office to set one up."
+      : "The yard is closed right now. Check-in opens during yard hours.";
+  }
   return "";
 }
 
@@ -393,7 +433,10 @@ function canDrop() {
 function vHome() {
   const cfg = S.config;
   if (!S.me) {
-    return `<div class="wrap stack">${header(statusPill(cfg))}
+    const top = cfg.logoUrl
+      ? `<div class="crest"><img src="${e(cfg.logoUrl)}" alt="${e(cfg.yardName)} logo"><h1>${e(cfg.yardName)}</h1>${statusPill(cfg)}</div>`
+      : header(statusPill(cfg));
+    return `<div class="wrap stack">${top}
       <div class="card hero stack"><h1>Dropping a load?</h1>
         <p class="muted">Check in here, snap a photo of the load, and you are done. First time takes a minute.</p>
         <a class="btn" href="#/join">I am new here: register</a>
@@ -406,7 +449,7 @@ function vHome() {
   return `<div class="wrap stack">${header(statusPill(cfg))}
     <div class="card hero stack"><p class="muted small">Signed in as ${e(S.me.name)}${S.me.company ? ", " + e(S.me.company) : ""}</p>
       <h1>${block ? "Check-in is closed" : "Ready to drop?"}</h1>
-      ${block ? `<p class="muted">${e(block)}</p>` : `<a class="btn" href="#/drop">Check in a load</a>`}</div>
+      ${block ? `<p class="muted">${e(block)}</p>` : `${afterHoursOk(cfg) ? `<p class="muted">The office is closed, but your account lets you drop after hours.</p>` : ""}<a class="btn" href="#/drop">Check in a load</a>`}</div>
     ${S.balance > 0 ? `<div class="card row between"><div><h3>You owe</h3><div class="big num">${money(S.balance)}</div>
       <p class="small muted">${S.me.billing === "account" ? "Billed to your account." : "Pay at the office."}</p></div>
       ${cfg.paymentLink ? `<a class="btn sm" href="${e(cfg.paymentLink)}" target="_blank" rel="noopener">Pay online</a>` : ""}</div>` : ""}
@@ -434,7 +477,8 @@ function vJoin() {
       <label class="f"><span>Email (optional)</span><input type="email" name="email" autocomplete="email"></label></div>
       <label class="check"><input type="checkbox" name="wantsAccount"><span><b>I want an account to be billed</b><br><span class="small muted">The office approves accounts. Until then you pay per load at the office.</span></span></label>
       <div class="card flat stack"><h3>Yard rules</h3><ul class="plain no">${cfg.refused.map((m) => `<li>${e(m)}</li>`).join("")}</ul><p class="small muted">${e(cfg.rules)}</p></div>
-      <label class="check"><input type="checkbox" name="agree" required><span><b>I agree to the yard rules</b><br><span class="small muted">I will only drop what the yard accepts, and I will photograph every load.</span></span></label>
+      ${cfg.terms ? `<div class="card flat stack"><h3>Terms</h3><p class="small muted">Read the yard's terms before you register.</p>${termsButton(cfg)}</div>` : ""}
+      <label class="check"><input type="checkbox" name="agree" required><span><b>${cfg.terms ? "I have read and agree to the terms" : "I agree to the yard rules"}</b><br><span class="small muted">${cfg.terms ? "And to the yard rules: " : ""}I will only drop what the yard accepts, and I will photograph every load.</span></span></label>
       <button class="btn" ${S.busy ? "disabled" : ""}>${S.busy ? "Registering…" : "Register"}</button>
     </form></div>`;
 }
@@ -453,16 +497,26 @@ function vLogin() {
 function vDrop() {
   const cfg = S.config, d = S.draft, block = canDrop();
   if (block) return `<div class="wrap stack">${header(statusPill(cfg))}<h1>Check-in is closed</h1><p class="note">${e(block)}</p>${hoursCard(cfg)}</div>${tabbar("drop")}`;
+  if (S.needsTerms && cfg.terms) {
+    return `<div class="wrap stack">${header(statusPill(cfg))}
+      <h1>One thing first</h1><p class="muted">${S.me.termsVersion ? "The yard updated its terms. Read the new ones and agree" : "The yard has terms every customer agrees to. Read them and agree"} before you check in. You only do this once.</p>
+      ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
+      ${termsButton(cfg)}
+      <label class="check"><input type="checkbox" id="termsOk"><span><b>I have read and agree to the terms</b></span></label>
+      <button class="btn" data-act="agreeTerms" ${S.busy ? "disabled" : ""}>Agree and continue</button></div>${tabbar("drop")}`;
+  }
   if (!d.plate && S.me.plate) d.plate = S.me.plate;
+  const late = afterHoursOk(cfg);
   const ways = [];
   if (S.me.billing === "account") ways.push(["account", "Bill my account", "Goes on your statement"]);
-  ways.push(["office", "Pay at the office", "Cash, card or check"]);
+  if (!late) ways.push(["office", "Pay at the office", "Cash, card or check"]);
   if (cfg.paymentLink) ways.push(["online", "Pay online", "Opens the yard's payment page"]);
   if (!ways.some((w) => w[0] === d.payMethod)) d.payMethod = ways[0][0];
   const load = cfg.loadTypes.find((l) => l.id === d.loadType);
   const full = d.photos.length >= cfg.maxPhotos;
   return `<div class="wrap stack-lg">${header(statusPill(cfg))}
     <h1>Check in a load</h1>
+    ${late ? `<p class="note"><b>After-hours drop.</b> The office is closed, but your account lets you drop. This load goes on your account.</p>` : ""}
     ${S.formError ? `<p class="err" role="alert" id="droperr">${e(S.formError)}</p>` : ""}
     <section class="stack"><h2>1. How big is the load?</h2><div class="choices">${cfg.loadTypes.map((l) =>
       `<button type="button" class="choice" aria-pressed="${d.loadType === l.id}" data-act="load" data-id="${e(l.id)}"><b>${e(l.name)}</b><b class="num">${money(l.priceCents)}</b></button>`).join("")}</div></section>
@@ -473,7 +527,7 @@ function vDrop() {
       ${d.photos.length ? `<div class="shots">${d.photos.map((p, i) => `<div class="shot"><img src="${p}" alt="Load photo ${i + 1}"><button type="button" data-act="unshot" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`).join("")}</div>` : ""}
       ${full ? `<p class="small muted">That is the most photos one load can have.</p>` : `<div class="row">
         <label class="btn" style="cursor:pointer">Take a photo<input type="file" accept="image/*" capture="environment" class="hide" data-file></label>
-        <label class="btn ghost" style="cursor:pointer">Pick from phone<input type="file" accept="image/*" multiple class="hide" data-file></label></div>`}
+        <label class="btn ghost" style="cursor:pointer">Choose photos<input type="file" accept="image/*" multiple class="hide" data-file></label></div>`}
     </section>
     <section class="stack"><h2>4. Truck and notes</h2>
       <label class="f"><span>Truck or trailer plate</span><input type="text" data-bind="plate" value="${e(d.plate)}" autocapitalize="characters" autocomplete="off"></label>
@@ -506,6 +560,7 @@ function vTicket(id) {
       <div class="kv"><span>Material</span><b>${e(d.materials.join(", "))}</b></div>
       ${d.plate ? `<div class="kv"><span>Plate</span><b>${e(d.plate)}</b></div>` : ""}
       <div class="kv"><span>Price</span><b class="num">${money(d.priceCents)}</b></div>
+      ${d.afterHours ? `<div class="kv"><span>When</span><b>After hours</b></div>` : ""}
       <div class="kv"><span>Payment</span>${payPill(d)}</div></div>
     <p class="note">${how}</p>
     ${d.status === "unpaid" && cfg.paymentLink ? `<a class="btn" href="${e(cfg.paymentLink)}" target="_blank" rel="noopener">Pay ${money(d.priceCents)} online</a>` : ""}
@@ -532,6 +587,7 @@ function vAccount() {
       <p class="small muted">Phone: ${phoneFmt(m.phone)}. Ask the office to change it.</p>
       ${m.billing !== "account" ? `<label class="check"><input type="checkbox" name="wantsAccount" ${m.accountRequested ? "checked" : ""}><span><b>I want an account to be billed</b><br><span class="small muted">The office approves accounts.</span></span></label>` : ""}
       <button class="btn ghost">Save details</button></form>
+    ${cfg.terms ? `<div class="card stack"><h3>Terms</h3><p class="small muted">${!S.needsTerms && m.termsAgreedAt ? `You agreed to the yard's terms on ${dayOnly(m.termsAgreedAt)}.` : "You have not agreed to the yard's current terms yet. You will be asked at your next check-in."}</p>${termsButton(cfg)}</div>` : ""}
     <button class="btn ghost" data-act="changePin">Change my PIN</button>
   </div>${tabbar("account")}`;
 }
@@ -562,7 +618,7 @@ function aDropCard(d) {
   return `<article class="card drop ${d.flagged ? "flag" : !d.seen ? "new" : ""} ${d.status === "void" ? "void" : ""}">
     <div class="row between wrapx"><div><b>#${d.ticket} · ${e(d.loadName)}</b> <span class="num">${money(d.priceCents)}</span><br>
       <span class="small muted">${when(d.createdAt, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></div>
-      <div class="row wrapx">${!d.seen ? `<span class="pill open plain">New</span>` : ""}${d.flagged ? `<span class="pill bad plain">Flagged</span>` : ""}${payPill(d)}</div></div>
+      <div class="row wrapx">${!d.seen ? `<span class="pill open plain">New</span>` : ""}${d.afterHours ? `<span class="pill owed plain">After hours</span>` : ""}${d.flagged ? `<span class="pill bad plain">Flagged</span>` : ""}${payPill(d)}</div></div>
     <p style="margin:10px 0"><a href="#/admin/customer/${c.id}"><b>${e(c.name)}</b></a>${c.company ? " · " + e(c.company) : ""} · <a href="tel:${e(c.phone)}">${phoneFmt(c.phone)}</a>${c.status === "banned" ? ` <span class="pill bad plain">Banned</span>` : ""}<br>
       <span class="small muted">${e(d.materials.join(", "))}${d.plate ? " · Plate " + e(d.plate) : ""} · ${d.payMethod === "account" ? "Bill account" : d.payMethod === "online" ? "Paying online" : "Paying at office"}${d.status === "paid" ? ` · Paid ${when(d.paidAt)}${d.paidVia ? " by " + e(d.paidVia) : ""}` : ""}</span></p>
     ${thumbs(d)}
@@ -584,7 +640,7 @@ function vAdminToday() {
   const t = o.totals, max = Math.max(1, ...o.series.map((s) => s.n));
   const tile = (label, big, sub) => `<div class="card tight tile"><h3>${label}</h3><b class="num">${big}</b><span class="small muted">${sub}</span></div>`;
   return aShell("today", `
-    <div class="row between wrapx"><h1>Today</h1>${statusPill(o.config)}</div>
+    <div class="row between wrapx"><h1>Today</h1>${statusPill(o.config, false)}</div>
     <div class="tiles">
       ${tile("Today", plural(t.today_n, "load"), money(t.today_cents))}
       ${tile("Last 7 days", plural(t.week_n, "load"), money(t.week_cents))}
@@ -643,7 +699,7 @@ function vAdminCustomer() {
   return aShell("customers", `
     <p><a href="#/admin/customers">‹ All customers</a></p>
     <div class="row between wrapx"><div><h1>${e(c.name)}</h1><p class="muted">${c.company ? e(c.company) + " · " : ""}<a href="tel:${e(c.phone)}">${phoneFmt(c.phone)}</a>${c.email ? ` · <a href="mailto:${e(c.email)}">${e(c.email)}</a>` : ""}${c.plate ? " · Plate " + e(c.plate) : ""}</p>
-      <p class="small muted">Registered ${dayOnly(c.createdAt)}</p></div>
+      <p class="small muted">Registered ${dayOnly(c.createdAt)}${S.config.terms ? (c.termsVersion === S.config.terms.version ? ` · Agreed to your terms ${when(c.termsAgreedAt, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}` : c.termsVersion ? ` · Agreed to an older version of your terms ${dayOnly(c.termsAgreedAt)}, not the current one yet` : " · Has not agreed to your terms yet") : ""}</p></div>
       <div class="row wrapx">${c.status === "banned" ? `<span class="pill bad">Banned</span>` : ""}<span class="pill plain ${c.billing === "account" ? "paid" : ""}">${c.billing === "account" ? "Billed on account" : "Pays per load"}</span></div></div>
     ${c.status === "banned" && c.banReason ? `<p class="err">Banned: ${e(c.banReason)}</p>` : ""}
     <div class="cols stack">
@@ -652,6 +708,7 @@ function vAdminCustomer() {
       <div class="card stack"><h3>Manage</h3>
         ${c.billing === "account" ? `<button class="btn ghost" data-act="aCust" data-do="billing" data-billing="pay_per_load" data-id="${c.id}">Switch to pay per load</button>`
           : `<button class="btn ghost" data-act="aCust" data-do="billing" data-billing="account" data-id="${c.id}">${c.accountRequested ? "Approve account billing" : "Give them an account"}</button>`}
+        ${S.config.enforceHours && S.config.accountAfterHours ? `<p class="small muted">${c.billing === "account" ? "With an account they can drop after hours." : "An account also lets them drop after hours."}</p>` : ""}
         <button class="btn ghost" data-act="aResetPin" data-id="${c.id}">Reset their PIN</button>
         ${c.status === "banned" ? `<button class="btn ghost" data-act="aCust" data-do="unban" data-id="${c.id}">Lift the ban</button>` : `<button class="btn danger" data-act="aBan" data-id="${c.id}">Ban from the yard</button>`}</div>
     </div>
@@ -663,8 +720,20 @@ function vAdminCustomer() {
 
 function vAdminSettings() {
   const s = S.a.settings; if (!s) return aShell("settings", `<div class="spin"></div>`);
+  const cfg = S.config, t = cfg.terms, st = S.a.stats || { customerCount: 0, termsAgreed: 0 };
   return aShell("settings", `
     <h1>Settings</h1>
+    <div class="card stack"><h3>Your logo</h3>
+      <div class="row">${cfg.logoUrl ? `<img class="logo-prev" src="${e(cfg.logoUrl)}" alt="Your logo">` : ""}
+        <p class="small muted grow">${cfg.logoUrl ? "Shown at the top of every screen, on the gate sign and on statements." : "Add your logo and it shows at the top of every screen, on the gate sign and on statements."}</p></div>
+      <div class="row wrapx"><label class="btn sm ${cfg.logoUrl ? "ghost" : ""}" style="cursor:pointer">${cfg.logoUrl ? "Replace logo" : "Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp" class="hide" data-logo></label>
+        ${cfg.logoUrl ? `<button class="btn sm ghost" data-act="aLogoRemove">Remove</button>` : ""}</div></div>
+    <div class="card stack"><h3>Terms customers agree to</h3>
+      ${t ? `<p>Uploaded ${dayOnly(t.at)}, ${t.kind === "pdf" ? "as a PDF" : plural(t.urls.length, "page")}. <b>${st.termsAgreed} of ${plural(st.customerCount, "customer")}</b> ${st.termsAgreed === 1 ? "has" : "have"} agreed.</p>
+        <p class="small muted">New customers tick "I have read and agree to the terms" to register. Anyone who has not agreed to this version is asked before their next check-in. Each customer's page shows when they agreed.</p>${termsButton(cfg, "View the terms")}`
+        : `<p class="small muted">Scan or photograph your contract and upload it. New customers then tick "I have read and agree to the terms" to register, and current customers are asked before their next check-in. Each customer's page shows when they agreed.</p>`}
+      <div class="row wrapx"><label class="btn sm ${t ? "ghost" : ""}" style="cursor:pointer">${t ? "Upload a new version" : "Upload a PDF or photos of the pages"}<input type="file" accept="application/pdf,image/*" multiple class="hide" data-terms></label>
+        ${t ? `<button class="btn sm ghost" data-act="aTermsRemove">Remove</button>` : ""}</div></div>
     <form class="stack" data-form="aSettings" novalidate>
       ${S.formError ? `<p class="err" role="alert">${e(S.formError)}</p>` : ""}
       <div class="card stack"><h3>The yard</h3>
@@ -674,8 +743,9 @@ function vAdminSettings() {
       <div class="card stack"><h3>Hours</h3>
         ${DAYS.map(([k, name]) => { const h = s.hours[k]; return `<div class="row wrapx"><label class="row" style="width:130px"><input type="checkbox" name="open_${k}" ${h ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--pine)"> ${name}</label>
           <input type="time" name="from_${k}" value="${h ? h[0] : "08:00"}" aria-label="${name} opens" style="width:auto;flex:1"><span>to</span><input type="time" name="to_${k}" value="${h ? h[1] : "17:00"}" aria-label="${name} closes" style="width:auto;flex:1"></div>`; }).join("")}
-        <label class="check"><input type="checkbox" name="enforceHours" ${s.enforceHours ? "checked" : ""}><span><b>Only allow check-ins during these hours</b><br><span class="small muted">Turn off to let people check in any time.</span></span></label>
-        <label class="check"><input type="checkbox" name="closed" ${s.closed ? "checked" : ""}><span><b>Yard is closed until I turn this off</b><br><span class="small muted">For holidays, weather, or a full yard. Nobody can check in.</span></span></label>
+        <label class="check"><input type="checkbox" name="enforceHours" ${s.enforceHours ? "checked" : ""}><span><b>Only allow check-ins during these hours</b><br><span class="small muted">Turn off to let anyone check in any time.</span></span></label>
+        <label class="check"><input type="checkbox" name="accountAfterHours" ${s.accountAfterHours ? "checked" : ""}><span><b>Customers with an account can drop after hours</b><br><span class="small muted">Their load is tagged After hours and goes on their account. Everyone else has to come during yard hours.</span></span></label>
+        <label class="check"><input type="checkbox" name="closed" ${s.closed ? "checked" : ""}><span><b>Yard is closed until I turn this off</b><br><span class="small muted">For holidays, weather, or a full yard. Nobody can check in, account or not.</span></span></label>
         <label class="f"><span>Message to show while closed</span><input type="text" name="closedNote" value="${e(s.closedNote)}" placeholder="Closed for the holiday. Back Monday."></label></div>
       <div class="card stack"><h3>Price per load</h3><div id="loads" class="stack">${s.loadTypes.map(loadRow).join("")}</div>
         <button type="button" class="btn sm ghost inline" data-act="aAddLoad">Add a load size</button></div>
@@ -698,7 +768,7 @@ function loadRow(l) {
 
 function posterHtml() {
   const cfg = S.config;
-  return `<div class="poster"><h1>${e(cfg.yardName)}</h1><p style="font-size:1.3rem;margin-top:6px"><b>Dropping a load? Check in first.</b></p>
+  return `<div class="poster">${cfg.logoUrl ? `<img class="plogo" src="${e(cfg.logoUrl)}" alt="">` : ""}<h1>${e(cfg.yardName)}</h1><p style="font-size:1.3rem;margin-top:6px"><b>Dropping a load? Check in first.</b></p>
     <div class="qr" id="qr"></div>
     <p style="font-size:1.05rem">Point your phone camera at the square.</p>
     <ol><li>Register once, or sign in with your PIN</li><li>Pick your load size and take a photo</li><li>Drop at the drop area</li><li>Pay at the office or get billed</li></ol>
@@ -733,14 +803,17 @@ async function load(r) {
     else if (r[1] === "drops") a.drops = (await api("admin/drops", a.filter)).drops;
     else if (r[1] === "customers") a.customers = (await api("admin/customers")).customers;
     else if (r[1] === "customer") a.customer = await api("admin/customer", { id: r[2] });
-    else if (r[1] === "settings") a.settings = (await api("admin/settings")).settings;
+    else if (r[1] === "settings") gotSettings(await api("admin/settings"));
     return;
   }
   if (store.get("dy_token")) await refreshMe();
 }
 async function refreshMe() {
   const m = await api("me", {}, false);
-  S.me = m.customer; S.balance = m.balanceCents; S.drops = m.drops; S.config = m.config;
+  S.me = m.customer; S.balance = m.balanceCents; S.drops = m.drops; S.config = m.config; S.needsTerms = !!m.needsTerms;
+}
+function gotSettings(r) {
+  S.a.settings = r.settings; S.config = r.config; S.a.stats = { customerCount: r.customerCount, termsAgreed: r.termsAgreed };
 }
 
 function draw(r) {
@@ -773,6 +846,8 @@ function paint() {
   const r = route();
   app.innerHTML = draw(r);
   document.title = (r[0] === "admin" ? "Owner · " : "") + (S.config?.yardName || "Dropyard");
+  const icon = $('link[rel="icon"]');
+  if (S.config?.logoUrl && icon.getAttribute("href") !== S.config.logoUrl) { icon.removeAttribute("type"); icon.href = S.config.logoUrl; }
   if (r[0] === "admin" && r[1] === "poster") drawQr();
 }
 
@@ -788,7 +863,7 @@ async function go(keepScroll) {
   }
   if (mine !== seq) return;
   paint();
-  if (!keepScroll) window.scrollTo(0, 0);
+  if (!keepScroll) { window.scrollTo(0, 0); app.firstElementChild?.classList.add("rise"); }
   // The owner's Today screen keeps itself current while it is open.
   if (r[0] === "admin" && !r[1] && store.get("dy_admin")) {
     poll = setInterval(async () => {
@@ -835,10 +910,10 @@ const forms = {
     const lines = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
     const r = await api("admin/settings", { save: {
       yardName: f.yardName, address: f.address, phone: f.phone, timezone: S.a.settings.timezone, hours,
-      enforceHours: !!f.enforceHours, closed: !!f.closed, closedNote: f.closedNote, loadTypes,
+      enforceHours: !!f.enforceHours, accountAfterHours: !!f.accountAfterHours, closed: !!f.closed, closedNote: f.closedNote, loadTypes,
       materials: lines(f.materials), refused: lines(f.refused), rules: f.rules, paymentLink: f.paymentLink, minPhotos: Number(f.minPhotos),
     } });
-    S.a.settings = r.settings; S.config = r.config; toast("Settings saved");
+    gotSettings(r); toast("Settings saved");
   },
 };
 document.addEventListener("submit", async (ev) => {
@@ -891,8 +966,25 @@ const acts = {
       location.hash = "#/ticket/" + r.drop.id;
     } catch (err) {
       S.busy = false; S.formError = err.message; paint(); $("#droperr")?.scrollIntoView({ block: "center" });
-      if (err.code === "closed" || err.code === "banned") { try { await refreshMe(); paint(); } catch {} }
+      if (["closed", "banned", "terms"].includes(err.code)) { try { await refreshMe(); paint(); } catch {} }
     }
+  },
+  readTerms() {
+    const t = S.config.terms, sheet = $("#sheet");
+    sheet.innerHTML = `<form class="stack"><div class="row between"><h2>The yard's terms</h2><button type="button" class="btn sm ghost" data-x>Close</button></div>
+      <div class="pages">${t.urls.map((u, i) => `<img src="${e(u)}" alt="Terms, page ${i + 1} of ${t.urls.length}">`).join("")}</div>
+      <button type="button" class="btn" data-x>Done reading</button></form>`;
+    const done = () => { sheet.classList.remove("on"); sheet.innerHTML = ""; };
+    sheet.querySelectorAll("[data-x]").forEach((b) => (b.onclick = done));
+    sheet.onclick = (ev) => { if (ev.target === sheet) done(); };
+    $("form", sheet).onsubmit = (ev) => ev.preventDefault();
+    sheet.classList.add("on");
+  },
+  async agreeTerms() {
+    if (!$("#termsOk")?.checked) { S.formError = "Tick the box to agree to the terms."; paint(); return; }
+    S.busy = true; S.formError = ""; paint();
+    try { await api("agreeTerms", { agree: true, version: S.config.terms.version }, false); S.needsTerms = false; S.busy = false; await refreshMe(); paint(); window.scrollTo(0, 0); }
+    catch (err) { S.busy = false; S.formError = err.message; try { await refreshMe(); } catch {} paint(); }
   },
   async logout() { try { await api("logout", {}, false); } catch {} store.set("dy_token", ""); S.me = null; S.drops = []; S.draft = newDraft(); location.hash = "#/"; go(); },
   async changePin() {
@@ -925,6 +1017,16 @@ const acts = {
     const v = await ask({ title: "Void this load?", body: "A void load is not billed and drops out of your totals. You can restore it later.", ok: "Void it", danger: true });
     if (v) await dropAction(el.dataset.id, { do: "void" });
   },
+  async aLogoRemove() {
+    const v = await ask({ title: "Remove your logo?", body: "The app goes back to the plain mark.", ok: "Remove", danger: true });
+    if (!v) return;
+    gotSettings(await api("admin/logo", { image: null })); paint(); toast("Logo removed");
+  },
+  async aTermsRemove() {
+    const v = await ask({ title: "Remove the terms?", body: "Customers will no longer be asked to agree to anything but the yard rules. The record of who already agreed is kept.", ok: "Remove", danger: true });
+    if (!v) return;
+    gotSettings(await api("admin/terms", { remove: true })); paint(); toast("Terms removed");
+  },
   async aSeenAll() { await api("admin/seenAll"); await go(true); },
   async aCust(el) {
     const r = await api("admin/customer", { id: el.dataset.id, do: el.dataset.do, billing: el.dataset.billing });
@@ -953,7 +1055,7 @@ const acts = {
   },
   aStatement() {
     const d = S.a.customer, c = d.customer, cfg = S.config, unpaid = d.drops.filter((x) => x.status === "unpaid").reverse();
-    printHtml(`<h1>${e(cfg.yardName)}</h1><p>${e(cfg.address)}${cfg.phone ? " · " + e(cfg.phone) : ""}</p>
+    printHtml(`${cfg.logoUrl ? `<img src="${e(cfg.logoUrl)}" alt="" style="max-height:80px;max-width:240px;margin-bottom:10px">` : ""}<h1>${e(cfg.yardName)}</h1><p>${e(cfg.address)}${cfg.phone ? " · " + e(cfg.phone) : ""}</p>
       <h2 style="margin-top:22px">Statement</h2><p>${dayOnly(new Date().toISOString())}</p>
       <p style="margin-top:12px"><b>${e(c.name)}</b>${c.company ? "<br>" + e(c.company) : ""}<br>${phoneFmt(c.phone)}${c.email ? "<br>" + e(c.email) : ""}</p>
       <table><thead><tr><th>Date</th><th>Ticket</th><th>Load</th><th>Material</th><th>Plate</th><th class="r">Amount</th></tr></thead><tbody>
@@ -966,8 +1068,8 @@ const acts = {
   async aFlagged() { S.a.filter.flagged = !S.a.filter.flagged; S.a.drops = null; paint(); await go(true); },
   aCsv() {
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = [["Ticket", "Date", "Customer", "Company", "Phone", "Load", "Material", "Plate", "Price", "Status", "Pay method", "Paid on", "Paid by", "Flagged", "Flag reason", "Driver note", "Your note"]];
-    for (const d of S.a.drops) rows.push([d.ticket, when(d.createdAt, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }), d.customer.name, d.customer.company, d.customer.phone, d.loadName, d.materials.join("; "), d.plate, (d.priceCents / 100).toFixed(2), d.status, d.payMethod, d.paidAt ? when(d.paidAt, { year: "numeric", month: "2-digit", day: "2-digit" }) : "", d.paidVia, d.flagged ? "yes" : "", d.flagReason, d.note, d.adminNote]);
+    const rows = [["Ticket", "Date", "Customer", "Company", "Phone", "Load", "Material", "Plate", "Price", "Status", "Pay method", "Paid on", "Paid by", "Flagged", "Flag reason", "Driver note", "Your note", "After hours"]];
+    for (const d of S.a.drops) rows.push([d.ticket, when(d.createdAt, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }), d.customer.name, d.customer.company, d.customer.phone, d.loadName, d.materials.join("; "), d.plate, (d.priceCents / 100).toFixed(2), d.status, d.payMethod, d.paidAt ? when(d.paidAt, { year: "numeric", month: "2-digit", day: "2-digit" }) : "", d.paidVia, d.flagged ? "yes" : "", d.flagReason, d.note, d.adminNote, d.afterHours ? "yes" : ""]);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv" }));
     a.download = `loads-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1005,6 +1107,30 @@ document.addEventListener("input", (ev) => {
 });
 document.addEventListener("change", async (ev) => {
   const t = ev.target;
+  if (t.matches("[data-logo]") && t.files?.length) {
+    toast("Uploading your logo…");
+    try { gotSettings(await api("admin/logo", { image: await shrink(t.files[0], { max: 640, png: true, quality: 0.9 }) })); paint(); toast("Logo saved"); }
+    catch (err) { t.value = ""; if (err.code !== "signin") toast(err.message); }
+    return;
+  }
+  if (t.matches("[data-terms]") && t.files?.length) {
+    const files = [...t.files], pdf = files.find((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    t.value = "";
+    try {
+      if (pdf && pdf.size > 8_000_000) throw new Error("That PDF is over 8 MB. Scan it at a lower quality, or upload photos of the pages instead.");
+      if (!pdf && files.length > 12) throw new Error("No more than 12 pages. For a longer contract, upload it as a PDF.");
+      if (S.config.terms) {
+        const v = await ask({ title: "Upload a new version?", body: "This replaces the current terms. Every customer will be asked to agree again before their next check-in.", ok: "Replace the terms" });
+        if (!v) return;
+      }
+      toast("Uploading the terms…");
+      let body;
+      if (pdf) body = { pdf: (await readAsDataUrl(pdf)).replace(/^data:[^;,]*/, "data:application/pdf") };
+      else { body = { images: [] }; for (const f of files) body.images.push(await shrink(f, { max: 2000, quality: 0.8 })); }
+      gotSettings(await api("admin/terms", body)); paint(); toast("Terms saved");
+    } catch (err) { if (err.code !== "signin") toast(err.message); }
+    return;
+  }
   if (!t.matches("[data-file]") || !t.files?.length) return;
   const room = S.config.maxPhotos - S.draft.photos.length;
   const files = [...t.files].slice(0, room);

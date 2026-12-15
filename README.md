@@ -38,3 +38,14 @@ If the Supabase project changes, update the `API` address near the top of the sc
 
 There is no card processing built in. Settings takes a payment link (Square, Stripe, PayPal, Venmo);
 customers then get a "Pay online" button, and the owner marks the load paid when the money arrives.
+
+## Logo, terms and after-hours drops
+
+- **Logo:** the owner uploads it under Settings. It shows at the top of every screen, on the gate sign and on statements.
+- **Terms:** the owner uploads the yard's contract as a PDF (up to 8 MB) or as photos of the pages (up to 12). New customers
+  tick "I have read and agree to the terms" to register; anyone who has not agreed to the current version is asked before
+  their next check-in. Uploading a new version asks everyone again. Each customer's page shows when they agreed.
+- **After hours:** customers billed on account can check in outside yard hours (a switch under Hours, on by default).
+  Those loads are tagged "After hours" and go on the account. The "Yard is closed" switch still stops everyone.
+
+The logo and terms live in the public `dropyard-public` storage bucket; load photos stay in the private one.

@@ -8,6 +8,7 @@ import postgres from "npm:postgres@3.4.5";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BUCKET = "dropyard-photos";
+const PUBLIC_BUCKET = "dropyard-public";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 
@@ -41,6 +42,10 @@ const DEFAULTS = {
   paymentLink: "",
   minPhotos: 1,
   maxPhotos: 6,
+  // Customers billed on account may check in outside yard hours.
+  accountAfterHours: true,
+  logo: null as null | { path: string },
+  terms: null as null | { version: string; at: string; files: { path: string; type: string }[] },
 };
 type Settings = typeof DEFAULTS;
 
@@ -128,11 +133,23 @@ function yardStatus(s: Settings) {
   return { open: !s.closed && inHours, closed: s.closed, closedNote: s.closedNote, day, today, now: hm };
 }
 
+const publicUrl = (path: string) => `${SUPABASE_URL}/storage/v1/object/public/${PUBLIC_BUCKET}/${path}`;
+const needsTerms = (c: Record<string, any>, s: Settings) => !!s.terms && c.agreed_terms_version !== s.terms.version;
+
 function publicConfig(s: Settings) {
   return {
     yardName: s.yardName, address: s.address, phone: s.phone, timezone: s.timezone, hours: s.hours,
     enforceHours: s.enforceHours, loadTypes: s.loadTypes, materials: s.materials, refused: s.refused,
     rules: s.rules, paymentLink: s.paymentLink, minPhotos: s.minPhotos, maxPhotos: s.maxPhotos,
+    accountAfterHours: s.accountAfterHours,
+    logoUrl: s.logo ? publicUrl(s.logo.path) : "",
+    terms: s.terms
+      ? {
+        version: s.terms.version, at: s.terms.at,
+        kind: s.terms.files[0]?.type === "application/pdf" ? "pdf" : "images",
+        urls: s.terms.files.map((f) => publicUrl(f.path)),
+      }
+      : null,
     status: yardStatus(s),
   };
 }
@@ -181,15 +198,15 @@ const cleared = (key: string) => sql`delete from dropyard.login_attempts where k
 
 const storageHeaders = { authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY };
 
-async function uploadPhoto(path: string, bytes: Uint8Array, type: string) {
-  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
+async function uploadPhoto(path: string, bytes: Uint8Array, type: string, bucket = BUCKET) {
+  const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
     method: "POST", headers: { ...storageHeaders, "content-type": type, "x-upsert": "true" }, body: bytes,
   });
   if (!r.ok) throw new Error(`photo upload ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
-async function removePhotos(paths: string[]) {
+async function removePhotos(paths: string[], bucket = BUCKET) {
   if (!paths.length) return;
-  await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
+  await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}`, {
     method: "DELETE", headers: { ...storageHeaders, "content-type": "application/json" },
     body: JSON.stringify({ prefixes: paths }),
   }).catch(() => {});
@@ -216,6 +233,16 @@ function parsePhoto(dataUrl: unknown): { bytes: Uint8Array; type: string; ext: s
   return { bytes, type: m[1], ext: m[2] === "jpeg" ? "jpg" : m[2] };
 }
 
+function parsePdf(dataUrl: unknown): Uint8Array {
+  const head = "data:application/pdf;base64,";
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith(head)) throw bad("That file could not be read. Upload a PDF or photos of the pages.");
+  if (dataUrl.length > 11_500_000) throw bad("That PDF is too large. Keep it under 8 MB, or upload photos of the pages instead.");
+  let bytes: Uint8Array;
+  try { bytes = unb64(dataUrl.slice(head.length)); } catch { throw bad("That file could not be read. Try again."); }
+  if (String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") throw bad("That file is not a PDF.");
+  return bytes;
+}
+
 // ---------- shaping rows for the app ----------
 
 function customerOut(c: Record<string, any>) {
@@ -223,6 +250,7 @@ function customerOut(c: Record<string, any>) {
     id: c.id, name: c.name, company: c.company ?? "", phone: c.phone, email: c.email ?? "", plate: c.plate ?? "",
     status: c.status, banReason: c.ban_reason ?? "", billing: c.billing, accountRequested: c.account_requested,
     createdAt: c.created_at, notes: c.notes ?? "",
+    termsVersion: c.agreed_terms_version ?? "", termsAgreedAt: c.agreed_terms_at,
   };
 }
 
@@ -235,7 +263,7 @@ async function dropsOut(rows: Record<string, any>[], forAdmin: boolean) {
   return rows.map((r) => ({
     id: r.id, ticket: r.ticket_no, createdAt: r.created_at, loadType: r.load_type, loadName: r.load_name,
     priceCents: r.price_cents, materials: r.materials, plate: r.plate ?? "", note: r.note ?? "",
-    payMethod: r.pay_method, status: r.status, paidAt: r.paid_at, paidVia: r.paid_via ?? "",
+    payMethod: r.pay_method, status: r.status, paidAt: r.paid_at, paidVia: r.paid_via ?? "", afterHours: r.after_hours,
     photos: photos.filter((p) => p.drop_id === r.id).map((p) => signed[p.path]).filter(Boolean),
     ...(forAdmin
       ? {
@@ -265,7 +293,8 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
     if (name.length < 2) throw bad("Enter your name.");
     if (phone.length !== 10) throw bad("Enter a 10-digit phone number.");
     if (!validPin(b.pin)) throw bad("Pick a PIN of 4 to 8 numbers.");
-    if (b.agree !== true) throw bad("You need to agree to the yard rules to register.");
+    const { s } = await loadSettings();
+    if (b.agree !== true) throw bad(s.terms ? "You need to agree to the terms to register." : "You need to agree to the yard rules to register.");
     await throttle(`reg:${phone}`);
     const [taken] = await sql`select 1 from dropyard.customers where phone = ${phone}`;
     if (taken) {
@@ -273,9 +302,11 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
       throw new Fail(409, "exists", "That phone number is already registered. Sign in instead.");
     }
     const [c] = await sql`
-      insert into dropyard.customers (name, company, phone, email, plate, pin_hash, account_requested, agreed_rules_at)
+      insert into dropyard.customers (name, company, phone, email, plate, pin_hash, account_requested, agreed_rules_at,
+                                      agreed_terms_version, agreed_terms_at)
       values (${name}, ${str(b.company, 80) || null}, ${phone}, ${str(b.email, 120) || null},
-              ${str(b.plate, 16).toUpperCase() || null}, ${await hashSecret(b.pin)}, ${b.wantsAccount === true}, now())
+              ${str(b.plate, 16).toUpperCase() || null}, ${await hashSecret(b.pin)}, ${b.wantsAccount === true}, now(),
+              ${s.terms?.version ?? null}, ${s.terms ? sql`now()` : null})
       returning *`;
     return { token: await startSession("customer", c.id), customer: customerOut(c) };
   },
@@ -305,8 +336,18 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
     const rows = await sql`select * from dropyard.drops where customer_id = ${c.id} order by created_at desc limit 60`;
     return {
       customer: customerOut(c), balanceCents: await balanceOf(c.id),
-      drops: await dropsOut(rows, false), config: publicConfig(s),
+      drops: await dropsOut(rows, false), config: publicConfig(s), needsTerms: needsTerms(c, s),
     };
+  },
+
+  async agreeTerms(req, b) {
+    const c = await needCustomer(req);
+    const { s } = await loadSettings();
+    if (!s.terms) return { ok: true };
+    if (b.agree !== true) throw bad("Tick the box to agree to the terms.");
+    if (str(b.version, 40) !== s.terms.version) throw new Fail(409, "stale", "The terms were just updated. Read the new ones and agree again.");
+    await sql`update dropyard.customers set agreed_terms_version = ${s.terms.version}, agreed_terms_at = now() where id = ${c.id}`;
+    return { ok: true };
   },
 
   async profile(req, b) {
@@ -342,7 +383,14 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
     const { s } = await loadSettings();
     const st = yardStatus(s);
     if (s.closed) throw new Fail(403, "closed", s.closedNote || "The yard is closed right now.");
-    if (s.enforceHours && !st.open) throw new Fail(403, "closed", "The yard is closed right now. Check-in opens during yard hours.");
+    const afterHours = !st.open;
+    const onAccount = c.billing === "account";
+    if (s.enforceHours && afterHours && !(s.accountAfterHours && onAccount)) {
+      throw new Fail(403, "closed", s.accountAfterHours
+        ? "The yard is closed right now. Only customers with an account can drop after hours."
+        : "The yard is closed right now. Check-in opens during yard hours.");
+    }
+    if (needsTerms(c, s)) throw new Fail(403, "terms", "Read and agree to the yard's terms before you check in.");
 
     const load = s.loadTypes.find((l) => l.id === b.loadType);
     if (!load) throw bad("Pick your load size.");
@@ -357,13 +405,15 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
     let payMethod = str(b.payMethod, 20);
     if (payMethod === "account" && c.billing !== "account") payMethod = "office";
     if (payMethod === "online" && !s.paymentLink) payMethod = "office";
-    if (!["account", "office", "online"].includes(payMethod)) payMethod = c.billing === "account" ? "account" : "office";
+    if (!["account", "office", "online"].includes(payMethod)) payMethod = onAccount ? "account" : "office";
+    // Nobody is at the office after hours, so an account customer's load goes on the account.
+    if (afterHours && onAccount && payMethod === "office") payMethod = "account";
 
     const plate = str(b.plate, 16).toUpperCase() || c.plate || null;
     const [d] = await sql`
-      insert into dropyard.drops (customer_id, load_type, load_name, price_cents, materials, plate, note, pay_method)
+      insert into dropyard.drops (customer_id, load_type, load_name, price_cents, materials, plate, note, pay_method, after_hours)
       values (${c.id}, ${load.id}, ${load.name}, ${load.priceCents}, ${sql.array(materials)}, ${plate},
-              ${str(b.note, 500) || null}, ${payMethod})
+              ${str(b.note, 500) || null}, ${payMethod}, ${afterHours})
       returning *`;
     const paths: string[] = [];
     try {
@@ -616,6 +666,7 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
       }
       next.hours = hours;
       next.enforceHours = v.enforceHours !== false;
+      next.accountAfterHours = v.accountAfterHours !== false;
       next.closed = v.closed === true;
       next.closedNote = str(v.closedNote, 200);
       const loads = (Array.isArray(v.loadTypes) ? v.loadTypes : [])
@@ -637,12 +688,59 @@ const actions: Record<string, (req: Request, b: Record<string, any>) => Promise<
       next.paymentLink = link;
       next.minPhotos = Math.min(6, Math.max(1, Math.round(Number(v.minPhotos) || 1)));
       next.maxPhotos = Math.max(next.minPhotos as number, DEFAULTS.maxPhotos);
-      await sql`update dropyard.settings set data = ${sql.json(next as any)}, updated_at = now() where id = 1`;
+      // Merge, so the logo and terms (saved by their own actions) stay in place.
+      await sql`update dropyard.settings set data = data || ${sql.json(next as any)}, updated_at = now() where id = 1`;
     }
+    return settingsOut();
+  },
+
+  async "admin/logo"(req, b) {
+    await needAdmin(req);
     const { s } = await loadSettings();
-    return { settings: s, config: publicConfig(s) };
+    let logo: Settings["logo"] = null;
+    if (b.image) {
+      let img: ReturnType<typeof parsePhoto>;
+      try { img = parsePhoto(b.image); } catch { throw bad("That logo could not be read. Use a PNG or JPG picture."); }
+      logo = { path: `logo-${Date.now().toString(36)}.${img.ext}` };
+      await uploadPhoto(logo.path, img.bytes, img.type, PUBLIC_BUCKET);
+    }
+    await sql`update dropyard.settings set data = data || ${sql.json({ logo } as any)}, updated_at = now() where id = 1`;
+    if (s.logo) await removePhotos([s.logo.path], PUBLIC_BUCKET);
+    return settingsOut();
+  },
+
+  // The yard's contract. A new upload is a new version, and every customer is asked to agree again.
+  async "admin/terms"(req, b) {
+    await needAdmin(req);
+    const { s } = await loadSettings();
+    let terms: Settings["terms"] = null;
+    if (!b.remove) {
+      const version = Date.now().toString(36);
+      const files: { path: string; type: string; bytes: Uint8Array }[] = [];
+      if (b.pdf) {
+        files.push({ path: `terms-${version}.pdf`, type: "application/pdf", bytes: parsePdf(b.pdf) });
+      } else {
+        const pages = Array.isArray(b.images) ? b.images : [];
+        if (!pages.length) throw bad("Upload a PDF or photos of the pages.");
+        if (pages.length > 12) throw bad("No more than 12 pages. For a longer contract, upload it as a PDF.");
+        pages.map(parsePhoto).forEach((p, i) => files.push({ path: `terms-${version}-${i + 1}.${p.ext}`, type: p.type, bytes: p.bytes }));
+      }
+      for (const f of files) await uploadPhoto(f.path, f.bytes, f.type, PUBLIC_BUCKET);
+      terms = { version, at: new Date().toISOString(), files: files.map(({ path, type }) => ({ path, type })) };
+    }
+    await sql`update dropyard.settings set data = data || ${sql.json({ terms } as any)}, updated_at = now() where id = 1`;
+    if (s.terms) await removePhotos(s.terms.files.map((f) => f.path), PUBLIC_BUCKET);
+    return settingsOut();
   },
 };
+
+async function settingsOut() {
+  const { s } = await loadSettings();
+  const [n] = await sql`select count(*)::int as total,
+                          count(*) filter (where agreed_terms_version = ${s.terms?.version ?? ""})::int as agreed
+                        from dropyard.customers`;
+  return { settings: s, config: publicConfig(s), customerCount: n.total, termsAgreed: n.agreed };
+}
 
 // ---------- entry ----------
 
